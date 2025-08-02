@@ -12,10 +12,10 @@ import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import { googleAI } from '@genkit-ai/googleai';
 
-export const GenerateImageInputSchema = z.string();
+const GenerateImageInputSchema = z.string();
 export type GenerateImageInput = z.infer<typeof GenerateImageInputSchema>;
 
-export const GenerateImageOutputSchema = z.object({
+const GenerateImageOutputSchema = z.object({
   imageUrl: z.string().describe("The data URI of the generated image."),
 });
 export type GenerateImageOutput = z.infer<typeof GenerateImageOutputSchema>;
