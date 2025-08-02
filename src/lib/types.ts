@@ -41,3 +41,11 @@ export interface ImageElement extends BaseElement {
 }
 
 export type CanvasElement = TextElement | RectElement | CircleElement | ImageElement;
+
+export interface Design {
+  id: string;
+  name: string;
+  elements: CanvasElement[];
+  createdAt: string;
+  updatedAt: string;
+}
