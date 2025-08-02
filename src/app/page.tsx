@@ -2,11 +2,6 @@
 "use client";
 
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import { Header } from '@/components/canvasly/Header';
-import { Toolbar } from '@/components/canvasly/Toolbar';
-import { Canvas } from '@/components/canvasly/Canvas';
-import { PropertiesPanel } from '@/components/canvasly/PropertiesPanel';
-import { LayerPanel } from '@/components/canvasly/LayerPanel';
 import type { CanvasElement, ElementType, Design, PageOrientation } from '@/lib/types';
 import { useHotkeys } from '@/hooks/use-hotkeys';
 import { useToast } from '@/hooks/use-toast';
@@ -17,6 +12,11 @@ import { LoadDesignDialog } from '@/components/canvasly/LoadDesignDialog';
 import { doc, setDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import html2canvas from 'html2canvas';
+import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/components/ui/sidebar';
+import { Button } from '@/components/ui/button';
+import { Download, Undo, Redo, Save, FolderOpen, RotateCw, Type, RectangleHorizontal, Circle, Triangle, Star, Image as ImageIcon, Sparkles, Plus, Trash2 } from 'lucide-react';
+import { Canvas } from '@/components/canvasly/Canvas';
+import { PropertiesPanel } from '@/components/canvasly/PropertiesPanel';
 
 type DesignState = {
   id: string | null;
@@ -31,6 +31,26 @@ const A4_DIMENSIONS = {
   portrait: { width: 794, height: 1123 },
   landscape: { width: 1123, height: 794 },
 }
+
+const initialElements: CanvasElement[] = [
+    // Top and bottom decorative borders
+    { id: 'border-top-1', type: 'rect', x: 40, y: 40, width: 714, height: 2, backgroundColor: '#000000', rotation: 0, zIndex: 0, borderWidth: 0, borderColor: '#000000', shadow: 'none' },
+    { id: 'border-top-2', type: 'rect', x: 40, y: 45, width: 714, height: 1, backgroundColor: '#aaaaaa', rotation: 0, zIndex: 0, borderWidth: 0, borderColor: '#000000', shadow: 'none' },
+    { id: 'border-bottom-1', type: 'rect', x: 40, y: 1073, width: 714, height: 2, backgroundColor: '#000000', rotation: 0, zIndex: 0, borderWidth: 0, borderColor: '#000000', shadow: 'none' },
+    { id: 'border-bottom-2', type: 'rect', x: 40, y: 1068, width: 714, height: 1, backgroundColor: '#aaaaaa', rotation: 0, zIndex: 0, borderWidth: 0, borderColor: '#000000', shadow: 'none' },
+    
+    // Table-like structure
+    { id: 'table-outline', type: 'rect', x: 222, y: 461, width: 350, height: 200, backgroundColor: 'transparent', rotation: 0, zIndex: 1, borderWidth: 2, borderColor: '#000000', shadow: 'none' },
+    // horizontal lines
+    { id: 'hline-1', type: 'rect', x: 222, y: 511, width: 350, height: 1, backgroundColor: '#aaaaaa', rotation: 0, zIndex: 1, borderWidth: 0, borderColor: '#000000', shadow: 'none' },
+    { id: 'hline-2', type: 'rect', x: 222, y: 561, width: 350, height: 1, backgroundColor: '#aaaaaa', rotation: 0, zIndex: 1, borderWidth: 0, borderColor: '#000000', shadow: 'none' },
+    { id: 'hline-3', type: 'rect', x: 222, y: 611, width: 350, height: 1, backgroundColor: '#aaaaaa', rotation: 0, zIndex: 1, borderWidth: 0, borderColor: '#000000', shadow: 'none' },
+    // vertical lines
+    { id: 'vline-1', type: 'rect', x: 309.5, y: 461, width: 1, height: 200, backgroundColor: '#aaaaaa', rotation: 0, zIndex: 1, borderWidth: 0, borderColor: '#000000', shadow: 'none' },
+    { id: 'vline-2', type: 'rect', x: 397, y: 461, width: 1, height: 200, backgroundColor: '#aaaaaa', rotation: 0, zIndex: 1, borderWidth: 0, borderColor: '#000000', shadow: 'none' },
+    { id: 'vline-3', type: 'rect', x: 484.5, y: 461, width: 1, height: 200, backgroundColor: '#aaaaaa', rotation: 0, zIndex: 1, borderWidth: 0, borderColor: '#000000', shadow: 'none' },
+];
+
 
 export default function Home() {
   const [history, setHistory] = useState<DesignState[]>([]);
@@ -52,8 +72,8 @@ export default function Home() {
     if (history.length === 0) {
       const initialDesign: DesignState = {
         id: crypto.randomUUID(),
-        name: 'Untitled',
-        elements: [],
+        name: 'Untitled Design',
+        elements: initialElements,
         orientation: 'portrait',
         ...A4_DIMENSIONS.portrait
       };
@@ -88,19 +108,22 @@ export default function Home() {
   }, [setDesign]);
 
 
+  const canUndo = useMemo(() => historyIndex > 0, [historyIndex]);
+  const canRedo = useMemo(() => historyIndex < history.length - 1, [historyIndex, history.length]);
+
   const undo = useCallback(() => {
-    if (historyIndex > 0) {
+    if (canUndo) {
       setHistoryIndex(historyIndex - 1);
       setSelectedElementId(null);
     }
-  }, [historyIndex]);
+  }, [canUndo, historyIndex]);
 
   const redo = useCallback(() => {
-    if (historyIndex < history.length - 1) {
+    if (canRedo) {
       setHistoryIndex(historyIndex + 1);
       setSelectedElementId(null);
     }
-  }, [historyIndex, history.length]);
+  }, [canRedo, historyIndex]);
 
   const handleExport = useCallback(() => {
     if (canvasRef.current) {
@@ -110,8 +133,8 @@ export default function Home() {
       });
       html2canvas(canvasRef.current, {
         useCORS: true,
-        scale: 2, // Higher scale for better quality
-        backgroundColor: null, // Use transparent background
+        scale: 2, 
+        backgroundColor: null,
         logging: false
       }).then(canvas => {
         const link = document.createElement('a');
@@ -130,7 +153,9 @@ export default function Home() {
     ['mod+z', undo],
     ['mod+shift+z', redo],
     ['mod+s', (e) => { e.preventDefault(); setIsSaveDialogOpen(true); }],
-    ['mod+e', (e) => { e.preventDefault(); handleExport(); }],
+    ['mod+o', (e) => { e.preventDefault(); setIsLoadDialogOpen(true); }],
+    ['Backspace', () => { if(selectedElementId) deleteElement(selectedElementId) }],
+    ['Delete', () => { if(selectedElementId) deleteElement(selectedElementId) }],
   ]);
 
   const addElement = useCallback((type: ElementType, props: Partial<CanvasElement> = {}) => {
@@ -257,50 +282,95 @@ export default function Home() {
   
   const selectedElement = currentDesign.elements.find(el => el.id === selectedElementId) || null;
 
+  const openAiDialog = () => setIsAiDialogOpen(true);
+
   return (
     <>
-      <div className="flex flex-col h-screen w-full bg-background font-body text-foreground">
-        <Header 
-          undo={undo}
-          redo={redo}
-          canUndo={historyIndex > 0}
-          canRedo={historyIndex < history.length - 1}
-          onSave={() => setIsSaveDialogOpen(true)}
-          onLoad={() => setIsLoadDialogOpen(true)}
-          onExport={handleExport}
-          onSetOrientation={setPageOrientation}
-          orientation={currentDesign.orientation}
-        />
-        <div className="flex flex-1 overflow-hidden">
-          <Toolbar addElement={addElement} openAiDialog={() => setIsAiDialogOpen(true)} />
-          <LayerPanel 
-            elements={currentDesign.elements} 
-            selectedElementId={selectedElementId}
-            onSelectElement={setSelectedElementId}
-            onBringToFront={bringToFront}
-            onSendToBack={sendToBack}
-            onDeleteElement={deleteElement}
-          />
-          <main className="flex-1 relative bg-gray-200 dark:bg-gray-800 overflow-auto p-4 flex justify-center items-start">
-            <Canvas
-              ref={canvasRef}
-              width={currentDesign.width}
-              height={currentDesign.height}
-              elements={currentDesign.elements}
-              selectedElementId={selectedElementId}
-              setSelectedElementId={setSelectedElementId}
-              updateElement={updateElement}
-            />
-          </main>
+      <SidebarProvider>
+        <div className="flex h-screen w-full bg-background font-body text-foreground">
+          <Sidebar collapsible="icon" className="shadow-lg">
+            <SidebarHeader>
+                <h1 className="text-xl font-headline font-semibold text-primary px-2 group-data-[collapsible=icon]:hidden">Canvasly</h1>
+            </SidebarHeader>
+            <SidebarContent>
+                <SidebarMenu>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton onClick={() => addElement('text')} tooltip="Add Text"><Type/><span>Text</span></SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton onClick={() => addElement('rect')} tooltip="Add Rectangle"><RectangleHorizontal/><span>Rectangle</span></SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton onClick={() => addElement('circle')} tooltip="Add Circle"><Circle/><span>Circle</span></SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton onClick={() => addElement('triangle')} tooltip="Add Triangle"><Triangle/><span>Triangle</span></SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton onClick={() => addElement('star')} tooltip="Add Star"><Star/><span>Star</span></SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton onClick={() => addElement('image')} tooltip="Add Image"><ImageIcon/><span>Image</span></SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton onClick={() => openAiDialog()} className="text-purple-500 hover:text-purple-500" tooltip="Generate with AI"><Sparkles/><span>AI Generate</span></SidebarMenuButton>
+                    </SidebarMenuItem>
+                </SidebarMenu>
+            </SidebarContent>
+          </Sidebar>
+          
+          <div className="flex flex-col flex-1">
+            <header className="flex items-center justify-between p-2 border-b border-border bg-card shadow-sm z-20">
+                <div className="flex items-center gap-2">
+                    <SidebarTrigger />
+                    <h2 className="font-semibold">{currentDesign.name}</h2>
+                </div>
+                 <div className="flex items-center gap-2">
+                    <Button onClick={undo} disabled={!canUndo} variant="ghost" size="icon" className="h-8 w-8"><Undo /></Button>
+                    <Button onClick={redo} disabled={!canRedo} variant="ghost" size="icon" className="h-8 w-8"><Redo /></Button>
+                    <Button onClick={() => setPageOrientation(currentDesign.orientation === 'portrait' ? 'landscape' : 'portrait')} variant="ghost" size="icon" className="h-8 w-8" title={`Switch to ${currentDesign.orientation === 'portrait' ? 'Landscape' : 'Portrait'}`}>
+                        <RotateCw/>
+                    </Button>
+                    <Button onClick={() => setIsSaveDialogOpen(true)} variant="ghost" size="icon" className="h-8 w-8"><Save/></Button>
+                    <Button onClick={() => setIsLoadDialogOpen(true)} variant="ghost" size="icon" className="h-8 w-8"><FolderOpen/></Button>
+                    <Button onClick={handleExport} variant="outline" className="bg-primary text-primary-foreground hover:bg-primary/90 h-9">
+                    <Download className="mr-2 h-4 w-4" />
+                    Export
+                    </Button>
+                </div>
+            </header>
+            <main className="flex-1 relative bg-gray-200 dark:bg-gray-800 overflow-auto p-4 flex items-start justify-center">
+                <div className="flex flex-col items-center gap-4">
+                    <Canvas
+                        ref={canvasRef}
+                        width={currentDesign.width}
+                        height={currentDesign.height}
+                        elements={currentDesign.elements}
+                        selectedElementId={selectedElementId}
+                        setSelectedElementId={setSelectedElementId}
+                        updateElement={updateElement}
+                    />
+                    <Button variant="outline" className="bg-card">
+                        <Plus className="mr-2"/>
+                        Add Page
+                    </Button>
+                </div>
+            </main>
+          </div>
+
           {selectedElement && (
             <PropertiesPanel
-              element={selectedElement}
-              updateElement={updateElement}
-              deleteElement={deleteElement}
+                element={selectedElement}
+                updateElement={updateElement}
+                deleteElement={deleteElement}
+                bringToFront={bringToFront}
+                sendToBack={sendToBack}
             />
           )}
+
         </div>
-      </div>
+      </SidebarProvider>
+
       <AiImageDialog
         isOpen={isAiDialogOpen}
         onClose={() => setIsAiDialogOpen(false)}
@@ -321,3 +391,5 @@ export default function Home() {
     </>
   );
 }
+
+    

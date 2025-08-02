@@ -5,7 +5,7 @@ import type { CanvasElement, ShadowType, FontFamily, TextAlign, TextElement } fr
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Trash2, ArrowUp, ArrowDown, AlignLeft, AlignCenter, AlignRight } from 'lucide-react';
+import { Trash2, ArrowUp, ArrowDown, AlignLeft, AlignCenter, AlignRight, Layers, ArrowUpFromLine, ArrowDownToLine } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast"
 import { Textarea } from '../ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -16,6 +16,8 @@ interface PropertiesPanelProps {
   element: CanvasElement;
   updateElement: (id: string, newProps: Partial<CanvasElement>) => void;
   deleteElement: (id: string) => void;
+  bringToFront: (id: string) => void;
+  sendToBack: (id: string) => void;
 }
 
 function PropertyInput({ label, ...props }: { label: string } & React.ComponentProps<typeof Input>) {
@@ -44,7 +46,7 @@ const fontOptions: {value: FontFamily, label: string}[] = [
     { value: 'Merriweather', label: 'Merriweather' },
 ]
 
-export function PropertiesPanel({ element, updateElement, deleteElement }: PropertiesPanelProps) {
+export function PropertiesPanel({ element, updateElement, deleteElement, bringToFront, sendToBack }: PropertiesPanelProps) {
   const { toast } = useToast();
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -72,17 +74,23 @@ export function PropertiesPanel({ element, updateElement, deleteElement }: Prope
     }
   };
 
-  const changeZIndex = (direction: 'up' | 'down') => {
-    const change = direction === 'up' ? 1 : -1;
-    updateElement(element.id, { zIndex: element.zIndex + change });
-  }
-
   return (
     <aside className="w-80 bg-card border-l border-border p-4 flex flex-col gap-4 z-10">
       <h2 className="text-lg font-headline font-semibold text-center">Properties</h2>
       <div className="flex-1 space-y-4 overflow-y-auto pr-1">
+        
         <div className="space-y-2">
-          <p className="text-sm font-medium text-muted-foreground capitalize">{element.type} Properties</p>
+            <p className="text-sm font-medium text-muted-foreground">Arrange</p>
+            <div className="grid grid-cols-2 gap-2">
+                <Button variant="outline" onClick={() => bringToFront(element.id)}><ArrowUpFromLine className="mr-2"/> Front</Button>
+                <Button variant="outline" onClick={() => sendToBack(element.id)}><ArrowDownToLine className="mr-2"/> Back</Button>
+            </div>
+        </div>
+        
+        <Separator/>
+
+        <div className="space-y-2">
+          <p className="text-sm font-medium text-muted-foreground capitalize">Transform</p>
           <PropertyInput label="X" name="x" value={Math.round(element.x)} onChange={handleInputChange} type="number" />
           <PropertyInput label="Y" name="y" value={Math.round(element.y)} onChange={handleInputChange} type="number" />
           <PropertyInput label="Width" name="width" value={Math.round(element.width)} onChange={handleInputChange} type="number" min={1} />
@@ -116,7 +124,7 @@ export function PropertiesPanel({ element, updateElement, deleteElement }: Prope
         
         {element.type === 'text' && (
           <div className="space-y-2">
-            <Label htmlFor="text">Content</Label>
+             <p className="text-sm font-medium text-muted-foreground">Text</p>
             <Textarea id="text" name="text" value={element.text} onChange={handleInputChange} className="bg-background" rows={3} />
             <PropertyInput label="Font Size" name="fontSize" value={element.fontSize} onChange={handleInputChange} type="number" min={1} />
              <div className="grid grid-cols-2 items-center gap-2">
@@ -154,17 +162,6 @@ export function PropertiesPanel({ element, updateElement, deleteElement }: Prope
             </div>
         )}
 
-        <Separator/>
-
-        <div className="grid grid-cols-2 items-center gap-2">
-          <Label htmlFor="zIndex" className="text-sm text-muted-foreground">Layer (Z-Index)</Label>
-          <div className="flex items-center space-x-1">
-            <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => changeZIndex('down')}><ArrowDown className="h-4 w-4" /></Button>
-            <Input id="zIndex" name="zIndex" type="number" value={element.zIndex} onChange={handleInputChange} className="w-12 text-center h-8" />
-            <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => changeZIndex('up')}><ArrowUp className="h-4 w-4" /></Button>
-          </div>
-        </div>
-
       </div>
 
       <Button variant="destructive" className="w-full" onClick={() => deleteElement(element.id)}>
@@ -174,3 +171,4 @@ export function PropertiesPanel({ element, updateElement, deleteElement }: Prope
     </aside>
   );
 }
+
