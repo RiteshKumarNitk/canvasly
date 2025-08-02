@@ -82,7 +82,7 @@ export default function Home() {
     };
     setElements(prev => [...prev, newElement]);
     setSelectedElementId(newElement.id);
-  }, [elements.length, updateHistory]);
+  }, [elements.length]);
 
   const updateElement = useCallback((id: string, newProps: Partial<CanvasElement>) => {
     setElements(prev => prev.map(el => (el.id === id ? { ...el, ...newProps } : el)));
@@ -93,25 +93,25 @@ export default function Home() {
     if (selectedElementId === id) {
       setSelectedElementId(null);
     }
-  }, [selectedElementId, updateHistory]);
+  }, [selectedElementId]);
   
   const bringToFront = useCallback((id: string) => {
     setElements(prev => {
       const maxZ = Math.max(...prev.map(el => el.zIndex));
       return prev.map(el => el.id === id ? {...el, zIndex: maxZ + 1} : el)
     });
-  }, [updateHistory]);
+  }, []);
 
   const sendToBack = useCallback((id: string) => {
     setElements(prev => {
       const minZ = Math.min(...prev.map(el => el.zIndex));
       return prev.map(el => el.id === id ? {...el, zIndex: minZ - 1} : el)
     });
-  }, [updateHistory]);
+  }, []);
   
   const handleAiGenerate = async (prompt: string) => {
     setIsAiDialogOpen(false);
-    const { toastId } = toast({
+    const { id: toastId, update } = toast({
       title: "AI Image Generation",
       description: "Generating your image, please wait...",
     });
@@ -123,10 +123,10 @@ export default function Home() {
         width: 300,
         height: 200,
       });
-      toast({ toastId, title: "Success!", description: "Your AI image has been added to the canvas." });
+      update({ id: toastId, title: "Success!", description: "Your AI image has been added to the canvas." });
     } catch (error) {
       console.error(error);
-      toast({ toastId, variant: "destructive", title: "Error", description: "Could not generate image." });
+      update({ id: toastId, variant: "destructive", title: "Error", description: "Could not generate image." });
     }
   };
 
