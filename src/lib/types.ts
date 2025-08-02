@@ -1,0 +1,38 @@
+export type ElementType = 'text' | 'rect' | 'circle' | 'image';
+
+interface BaseElement {
+  id: string;
+  type: ElementType;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+  zIndex: number;
+}
+
+export interface TextElement extends BaseElement {
+  type: 'text';
+  text: string;
+  fontSize: number;
+  fontFamily: string;
+  color: string;
+}
+
+export interface RectElement extends BaseElement {
+  type: 'rect';
+  backgroundColor: string;
+}
+
+export interface CircleElement extends BaseElement {
+  type: 'circle';
+  backgroundColor: string;
+}
+
+export interface ImageElement extends BaseElement {
+  type: 'image';
+  src: string;
+  'data-ai-hint': string;
+}
+
+export type CanvasElement = TextElement | RectElement | CircleElement | ImageElement;

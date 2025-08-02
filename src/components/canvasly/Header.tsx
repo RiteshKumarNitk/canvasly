@@ -1,0 +1,85 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { Download } from "lucide-react";
+import type { CanvasElement } from "@/lib/types";
+
+interface HeaderProps {
+  elements: CanvasElement[];
+}
+
+export function Header({ elements }: HeaderProps) {
+  const handleExport = () => {
+    let minX = Infinity, minY = Infinity, maxX = 0, maxY = 0;
+    if (elements.length === 0) {
+      minX = 0; minY = 0; maxX = 800; maxY = 600;
+    } else {
+      elements.forEach(el => {
+        const elMinX = el.x;
+        const elMinY = el.y;
+        const elMaxX = el.x + el.width;
+        const elMaxY = el.y + el.height;
+        
+        minX = Math.min(minX, elMinX);
+        minY = Math.min(minY, elMinY);
+        maxX = Math.max(maxX, elMaxX);
+        maxY = Math.max(maxY, elMaxY);
+      });
+    }
+
+    const padding = 20;
+    const svgWidth = maxX - minX + padding * 2;
+    const svgHeight = maxY - minY + padding * 2;
+    const offsetX = -minX + padding;
+    const offsetY = -minY + padding;
+
+    const svgContent = `
+      <svg width="${svgWidth}" height="${svgHeight}" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+        <rect width="100%" height="100%" fill="hsl(var(--background))" />
+        <g transform="translate(${offsetX}, ${offsetY})">
+        ${elements
+          .sort((a, b) => a.zIndex - b.zIndex)
+          .map(el => {
+            const transform = `rotate(${el.rotation} ${el.x + el.width / 2} ${el.y + el.height / 2})`;
+            switch (el.type) {
+              case 'rect':
+                return `<rect x="${el.x}" y="${el.y}" width="${el.width}" height="${el.height}" fill="${el.backgroundColor}" transform="${transform}" />`;
+              case 'circle':
+                return `<ellipse cx="${el.x + el.width / 2}" cy="${el.y + el.height / 2}" rx="${el.width / 2}" ry="${el.height / 2}" fill="${el.backgroundColor}" transform="${transform}" />`;
+              case 'text':
+                return `<foreignObject x="${el.x}" y="${el.y}" width="${el.width}" height="${el.height}" transform="${transform}">
+                          <div xmlns="http://www.w3.org/1999/xhtml" style="font-family: '${el.fontFamily}', sans-serif; font-size: ${el.fontSize}px; color: ${el.color}; width: 100%; height: 100%; white-space: pre-wrap; word-break: break-word; line-height: 1.2;">
+                            ${el.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}
+                          </div>
+                        </foreignObject>`;
+              case 'image':
+                 return `<image href="${el.src}" x="${el.x}" y="${el.y}" width="${el.width}" height="${el.height}" transform="${transform}" />`;
+              default:
+                return '';
+            }
+          })
+          .join('')}
+        </g>
+      </svg>
+    `;
+    const blob = new Blob([svgContent], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "canvasly-design.svg";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <header className="flex items-center justify-between p-2 border-b border-border bg-card shadow-sm z-20">
+      <h1 className="text-xl font-headline font-semibold text-primary px-2">Canvasly</h1>
+      <Button onClick={handleExport} variant="outline" className="bg-accent text-accent-foreground hover:bg-accent/90">
+        <Download className="mr-2 h-4 w-4" />
+        Export as SVG
+      </Button>
+    </header>
+  );
+}
