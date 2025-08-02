@@ -3,6 +3,8 @@ export type ElementType = 'text' | 'rect' | 'circle' | 'image' | 'triangle' | 's
 export type ShadowType = 'none' | 'sm' | 'md' | 'lg' | 'xl';
 export type TextAlign = 'left' | 'center' | 'right';
 export type FontFamily = 'Roboto' | 'Open Sans' | 'Lobster' | 'Playfair Display' | 'Pacifico' | 'Merriweather';
+export type PageOrientation = 'portrait' | 'landscape';
+
 
 interface BaseElement {
   id: string;
@@ -59,6 +61,9 @@ export interface Design {
   id: string;
   name: string;
   elements: CanvasElement[];
+  orientation: PageOrientation;
+  width: number;
+  height: number;
   createdAt: string;
   updatedAt: string;
 }

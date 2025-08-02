@@ -2,8 +2,8 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Download, Undo, Redo, Save, FolderOpen } from "lucide-react";
-import type { CanvasElement } from "@/lib/types";
+import { Download, Undo, Redo, Save, FolderOpen, RotateCw } from "lucide-react";
+import type { PageOrientation } from "@/lib/types";
 
 interface HeaderProps {
   undo: () => void;
@@ -12,15 +12,16 @@ interface HeaderProps {
   canRedo: boolean;
   onSave: () => void;
   onLoad: () => void;
+  onExport: () => void;
+  onSetOrientation: (orientation: PageOrientation) => void;
+  orientation: PageOrientation;
 }
 
-export function Header({ undo, redo, canUndo, canRedo, onSave, onLoad }: HeaderProps) {
-  const handleExport = () => {
-    // This function needs access to the elements, which it no longer has.
-    // This is a placeholder. For full functionality, we'd need to lift state
-    // or pass elements down. For now, we will disable it conceptually.
-    alert("Export functionality is temporarily disabled.");
-  };
+export function Header({ undo, redo, canUndo, canRedo, onSave, onLoad, onExport, onSetOrientation, orientation }: HeaderProps) {
+  
+  const toggleOrientation = () => {
+    onSetOrientation(orientation === 'portrait' ? 'landscape' : 'portrait');
+  }
 
   return (
     <header className="flex items-center justify-between p-2 border-b border-border bg-card shadow-sm z-20">
@@ -34,7 +35,10 @@ export function Header({ undo, redo, canUndo, canRedo, onSave, onLoad }: HeaderP
       <div className="flex items-center gap-2">
         <Button onClick={undo} disabled={!canUndo} variant="ghost" size="icon" className="h-8 w-8"><Undo className="h-4 w-4" /></Button>
         <Button onClick={redo} disabled={!canRedo} variant="ghost" size="icon" className="h-8 w-8"><Redo className="h-4 w-4" /></Button>
-        <Button onClick={handleExport} variant="outline" className="bg-accent text-accent-foreground hover:bg-accent/90 h-9" disabled>
+        <Button onClick={toggleOrientation} variant="ghost" size="icon" className="h-8 w-8" title={`Switch to ${orientation === 'portrait' ? 'Landscape' : 'Portrait'}`}>
+            <RotateCw className="h-4 w-4"/>
+        </Button>
+        <Button onClick={onExport} variant="outline" className="bg-accent text-accent-foreground hover:bg-accent/90 h-9">
           <Download className="mr-2 h-4 w-4" />
           Export
         </Button>

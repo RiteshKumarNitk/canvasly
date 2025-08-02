@@ -1,11 +1,13 @@
 
 "use client";
 
-import { useRef, useState } from 'react';
+import { useRef, useState, forwardRef } from 'react';
 import type { CanvasElement } from '@/lib/types';
 import Image from 'next/image';
 
 interface CanvasProps {
+  width: number;
+  height: number;
   elements: CanvasElement[];
   selectedElementId: string | null;
   setSelectedElementId: (id: string | null) => void;
@@ -60,14 +62,16 @@ function renderElementContent(el: CanvasElement) {
   }
 }
 
-export function Canvas({
+export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
+  width,
+  height,
   elements,
   selectedElementId,
   setSelectedElementId,
   updateElement,
-}: CanvasProps) {
+}, ref) => {
   const [dragStart, setDragStart] = useState<{ x: number; y: number; elX: number; elY: number } | null>(null);
-  const canvasRef = useRef<HTMLDivElement>(null);
+  const a4SheetRef = useRef<HTMLDivElement>(null);
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>, el: CanvasElement) => {
     e.stopPropagation();
@@ -93,37 +97,42 @@ export function Canvas({
   };
   
   const handleCanvasClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.target === canvasRef.current) {
+    if (e.target === a4SheetRef.current) {
       setSelectedElementId(null);
     }
   };
 
   return (
     <div
-      ref={canvasRef}
-      className="w-full h-full"
+      ref={ref}
+      className="a4-canvas bg-white shadow-lg"
+      style={{ width: `${width}px`, height: `${height}px` }}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseUp}
       onClick={handleCanvasClick}
     >
-      {elements.sort((a,b) => a.zIndex - b.zIndex).map(el => (
-        <div
-          key={el.id}
-          onMouseDown={(e) => handleMouseDown(e, el)}
-          className={`absolute cursor-move transition-shadow duration-200 ${selectedElementId === el.id ? 'ring-2 ring-primary ring-offset-2 shadow-2xl' : 'hover:shadow-md'} ${shadowClasses[el.shadow]}`}
-          style={{
-            top: `${el.y}px`,
-            left: `${el.x}px`,
-            width: `${el.width}px`,
-            height: `${el.height}px`,
-            transform: `rotate(${el.rotation}deg)`,
-            zIndex: el.zIndex,
-          }}
-        >
-          {renderElementContent(el)}
-        </div>
-      ))}
+      <div ref={a4SheetRef} className="w-full h-full relative">
+        {elements.sort((a,b) => a.zIndex - b.zIndex).map(el => (
+          <div
+            key={el.id}
+            onMouseDown={(e) => handleMouseDown(e, el)}
+            className={`absolute cursor-move transition-shadow duration-200 ${selectedElementId === el.id ? 'ring-2 ring-primary ring-offset-2 shadow-2xl' : 'hover:shadow-md'} ${shadowClasses[el.shadow]}`}
+            style={{
+              top: `${el.y}px`,
+              left: `${el.x}px`,
+              width: `${el.width}px`,
+              height: `${el.height}px`,
+              transform: `rotate(${el.rotation}deg)`,
+              zIndex: el.zIndex,
+            }}
+          >
+            {renderElementContent(el)}
+          </div>
+        ))}
+      </div>
     </div>
   );
-}
+});
+
+Canvas.displayName = "Canvas";
