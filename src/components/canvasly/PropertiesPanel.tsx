@@ -1,12 +1,15 @@
+
 "use client";
 
-import type { CanvasElement } from '@/lib/types';
+import type { CanvasElement, ShadowType } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Trash2, ArrowUp, ArrowDown } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast"
 import { Textarea } from '../ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
 
 interface PropertiesPanelProps {
   element: CanvasElement;
@@ -16,19 +19,27 @@ interface PropertiesPanelProps {
 
 function PropertyInput({ label, ...props }: { label: string } & React.ComponentProps<typeof Input>) {
   return (
-    <div className="grid grid-cols-2 items-center">
+    <div className="grid grid-cols-2 items-center gap-2">
       <Label htmlFor={props.name} className="text-sm text-muted-foreground">{label}</Label>
       <Input id={props.name} {...props} className="h-8" />
     </div>
   );
 }
 
+const shadowOptions: {value: ShadowType, label: string}[] = [
+  { value: 'none', label: 'None' },
+  { value: 'sm', label: 'Small' },
+  { value: 'md', label: 'Medium' },
+  { value: 'lg', label: 'Large' },
+  { value: 'xl', label: 'Extra Large' },
+]
+
 export function PropertiesPanel({ element, updateElement, deleteElement }: PropertiesPanelProps) {
   const { toast } = useToast();
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    const isNumeric = ['x', 'y', 'width', 'height', 'rotation', 'fontSize', 'zIndex'].includes(name);
+    const isNumeric = ['x', 'y', 'width', 'height', 'rotation', 'fontSize', 'zIndex', 'borderWidth'].includes(name);
     updateElement(element.id, { [name]: isNumeric ? Number(value) : value });
   };
   
@@ -69,8 +80,49 @@ export function PropertiesPanel({ element, updateElement, deleteElement }: Prope
           <PropertyInput label="Rotation" name="rotation" value={element.rotation} onChange={handleInputChange} type="number" />
         </div>
         
-        <div className="grid grid-cols-2 items-center">
-          <Label htmlFor="zIndex" className="text-sm text-muted-foreground">Layer (Z)</Label>
+        <Separator/>
+
+        <div className="space-y-2">
+          <p className="text-sm font-medium text-muted-foreground">Styling</p>
+          <PropertyInput label="Border Width" name="borderWidth" value={element.borderWidth} onChange={handleInputChange} type="number" min={0} />
+          <PropertyInput label="Border Color" name="borderColor" value={element.borderColor} onChange={handleInputChange} type="color" className="p-1" />
+          <div className="grid grid-cols-2 items-center gap-2">
+            <Label className="text-sm text-muted-foreground">Shadow</Label>
+            <Select value={element.shadow} onValueChange={(value: ShadowType) => updateElement(element.id, { shadow: value })}>
+              <SelectTrigger className="h-8">
+                <SelectValue placeholder="Select shadow" />
+              </SelectTrigger>
+              <SelectContent>
+                {shadowOptions.map(opt => <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <Separator/>
+        
+        {element.type === 'text' && (
+          <div className="space-y-2">
+            <Label htmlFor="text">Content</Label>
+            <Textarea id="text" name="text" value={element.text} onChange={handleInputChange} className="bg-background" rows={3} />
+            <PropertyInput label="Font Size" name="fontSize" value={element.fontSize} onChange={handleInputChange} type="number" min={1} />
+            <PropertyInput label="Color" name="color" value={element.color} onChange={handleInputChange} type="color" className="p-1" />
+          </div>
+        )}
+        {(element.type === 'rect' || element.type === 'circle') && (
+          <PropertyInput label="Background" name="backgroundColor" value={element.backgroundColor} onChange={handleInputChange} type="color" className="p-1" />
+        )}
+        {element.type === 'image' && (
+            <div className="space-y-2">
+              <Label htmlFor="image-upload">Image Source</Label>
+              <Input id="image-upload" type="file" accept="image/*" onChange={handleImageUpload} />
+            </div>
+        )}
+
+        <Separator/>
+
+        <div className="grid grid-cols-2 items-center gap-2">
+          <Label htmlFor="zIndex" className="text-sm text-muted-foreground">Layer (Z-Index)</Label>
           <div className="flex items-center space-x-1">
             <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => changeZIndex('down')}><ArrowDown className="h-4 w-4" /></Button>
             <Input id="zIndex" name="zIndex" type="number" value={element.zIndex} onChange={handleInputChange} className="w-12 text-center h-8" />
@@ -78,25 +130,6 @@ export function PropertiesPanel({ element, updateElement, deleteElement }: Prope
           </div>
         </div>
 
-        {element.type === 'text' && (
-          <>
-            <div className="pt-2 space-y-2">
-              <Label htmlFor="text">Content</Label>
-              <Textarea id="text" name="text" value={element.text} onChange={handleInputChange} className="bg-background" rows={3} />
-            </div>
-            <PropertyInput label="Font Size" name="fontSize" value={element.fontSize} onChange={handleInputChange} type="number" min={1} />
-            <PropertyInput label="Color" name="color" value={element.color} onChange={handleInputChange} type="color" className="p-1" />
-          </>
-        )}
-        {(element.type === 'rect' || element.type === 'circle') && (
-          <PropertyInput label="Background" name="backgroundColor" value={element.backgroundColor} onChange={handleInputChange} type="color" className="p-1" />
-        )}
-        {element.type === 'image' && (
-            <div className="pt-2 space-y-2">
-              <Label htmlFor="image-upload">Image Source</Label>
-              <Input id="image-upload" type="file" accept="image/*" onChange={handleImageUpload} />
-            </div>
-        )}
       </div>
 
       <Button variant="destructive" className="w-full" onClick={() => deleteElement(element.id)}>

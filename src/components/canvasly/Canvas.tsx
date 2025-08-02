@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useRef, useState } from 'react';
@@ -11,11 +12,20 @@ interface CanvasProps {
   updateElement: (id: string, newProps: Partial<CanvasElement>) => void;
 }
 
+const shadowClasses = {
+  none: '',
+  sm: 'drop-shadow-sm',
+  md: 'drop-shadow-md',
+  lg: 'drop-shadow-lg',
+  xl: 'drop-shadow-xl',
+}
+
 function renderElementContent(el: CanvasElement) {
   const commonStyle: React.CSSProperties = {
     width: '100%',
     height: '100%',
     pointerEvents: 'none',
+    border: `${el.borderWidth}px solid ${el.borderColor}`,
   };
 
   switch (el.type) {
@@ -96,7 +106,7 @@ export function Canvas({
         <div
           key={el.id}
           onMouseDown={(e) => handleMouseDown(e, el)}
-          className={`absolute cursor-move transition-shadow duration-200 ${selectedElementId === el.id ? 'ring-2 ring-primary ring-offset-1 shadow-2xl' : 'hover:shadow-md'}`}
+          className={`absolute cursor-move transition-shadow duration-200 ${selectedElementId === el.id ? 'ring-2 ring-primary ring-offset-2 shadow-2xl' : 'hover:shadow-md'} ${shadowClasses[el.shadow]}`}
           style={{
             top: `${el.y}px`,
             left: `${el.x}px`,

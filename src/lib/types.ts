@@ -1,4 +1,6 @@
+
 export type ElementType = 'text' | 'rect' | 'circle' | 'image';
+export type ShadowType = 'none' | 'sm' | 'md' | 'lg' | 'xl';
 
 interface BaseElement {
   id: string;
@@ -9,6 +11,9 @@ interface BaseElement {
   height: number;
   rotation: number;
   zIndex: number;
+  borderWidth: number;
+  borderColor: string;
+  shadow: ShadowType;
 }
 
 export interface TextElement extends BaseElement {
