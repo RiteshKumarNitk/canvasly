@@ -108,12 +108,15 @@ export default function Home() {
         height: 40,
         borderWidth: 0,
         borderColor: '#000000',
-        shadow: 'none'
+        shadow: 'none',
+        textAlign: 'left',
       }),
       ...(type === 'rect' && { backgroundColor: '#34A853', borderWidth: 0, borderColor: '#000000', shadow: 'none' }),
       ...(type === 'circle' && { backgroundColor: '#4285F4', borderWidth: 0, borderColor: '#000000', shadow: 'none' }),
+      ...(type === 'triangle' && { backgroundColor: '#FBBC05', borderWidth: 0, borderColor: '#000000', shadow: 'none' }),
+      ...(type === 'star' && { backgroundColor: '#EA4335', borderWidth: 0, borderColor: '#000000', shadow: 'none' }),
       ...(type === 'image' && { src: 'https://placehold.co/100x100.png', 'data-ai-hint': 'abstract', borderWidth: 0, borderColor: '#000000', shadow: 'none' }),
-    };
+    } as CanvasElement;
     setElements(prev => [...prev, newElement]);
     setSelectedElementId(newElement.id);
   }, [currentDesign.elements.length, setElements]);

@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Type, RectangleHorizontal, Circle, Image as ImageIcon, Sparkles } from "lucide-react";
+import { Type, RectangleHorizontal, Circle, Image as ImageIcon, Sparkles, Star, Triangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ElementType, CanvasElement } from "@/lib/types";
@@ -16,6 +16,8 @@ const tools = [
   { type: 'text' as ElementType, icon: Type, label: 'Text' },
   { type: 'rect' as ElementType, icon: RectangleHorizontal, label: 'Rectangle' },
   { type: 'circle' as ElementType, icon: Circle, label: 'Circle' },
+  { type: 'triangle' as ElementType, icon: Triangle, label: 'Triangle' },
+  { type: 'star' as ElementType, icon: Star, label: 'Star' },
   { type: 'image' as ElementType, icon: ImageIcon, label: 'Image' },
 ];
 

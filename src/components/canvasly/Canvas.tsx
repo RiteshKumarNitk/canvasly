@@ -26,19 +26,24 @@ function renderElementContent(el: CanvasElement) {
     height: '100%',
     pointerEvents: 'none',
     border: `${el.borderWidth}px solid ${el.borderColor}`,
+    backgroundColor: 'backgroundColor' in el ? el.backgroundColor : undefined,
   };
 
   switch (el.type) {
     case 'text':
       return (
-        <div style={{ ...commonStyle, color: el.color, fontSize: `${el.fontSize}px`, fontFamily: el.fontFamily, lineHeight: 1.2, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+        <div style={{ ...commonStyle, backgroundColor: 'transparent', color: el.color, fontSize: `${el.fontSize}px`, fontFamily: el.fontFamily, lineHeight: 1.2, whiteSpace: 'pre-wrap', wordBreak: 'break-word', textAlign: el.textAlign }}>
           {el.text}
         </div>
       );
     case 'rect':
-      return <div style={{ ...commonStyle, backgroundColor: el.backgroundColor }} />;
+      return <div style={{ ...commonStyle }} />;
     case 'circle':
-      return <div style={{ ...commonStyle, backgroundColor: el.backgroundColor, borderRadius: '50%' }} />;
+      return <div style={{ ...commonStyle, borderRadius: '50%' }} />;
+    case 'triangle':
+        return <div style={{ ...commonStyle, clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)' }} />;
+    case 'star':
+        return <div style={{ ...commonStyle, clipPath: 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)' }} />;
     case 'image':
       return (
         <Image
@@ -47,7 +52,7 @@ function renderElementContent(el: CanvasElement) {
             layout="fill"
             objectFit="cover"
             data-ai-hint={el['data-ai-hint']}
-            style={{ pointerEvents: 'none' }}
+            style={{ pointerEvents: 'none', border: `${el.borderWidth}px solid ${el.borderColor}` }}
           />
       );
     default:

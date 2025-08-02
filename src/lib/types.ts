@@ -1,6 +1,8 @@
 
-export type ElementType = 'text' | 'rect' | 'circle' | 'image';
+export type ElementType = 'text' | 'rect' | 'circle' | 'image' | 'triangle' | 'star';
 export type ShadowType = 'none' | 'sm' | 'md' | 'lg' | 'xl';
+export type TextAlign = 'left' | 'center' | 'right';
+export type FontFamily = 'Roboto' | 'Open Sans' | 'Lobster' | 'Playfair Display' | 'Pacifico' | 'Merriweather';
 
 interface BaseElement {
   id: string;
@@ -20,13 +22,24 @@ export interface TextElement extends BaseElement {
   type: 'text';
   text: string;
   fontSize: number;
-  fontFamily: string;
+  fontFamily: FontFamily;
   color: string;
+  textAlign: TextAlign;
 }
 
 export interface RectElement extends BaseElement {
   type: 'rect';
   backgroundColor: string;
+}
+
+export interface TriangleElement extends BaseElement {
+    type: 'triangle';
+    backgroundColor: string;
+}
+
+export interface StarElement extends BaseElement {
+    type: 'star';
+    backgroundColor: string;
 }
 
 export interface CircleElement extends BaseElement {
@@ -40,7 +53,7 @@ export interface ImageElement extends BaseElement {
   'data-ai-hint': string;
 }
 
-export type CanvasElement = TextElement | RectElement | CircleElement | ImageElement;
+export type CanvasElement = TextElement | RectElement | CircleElement | ImageElement | TriangleElement | StarElement;
 
 export interface Design {
   id: string;

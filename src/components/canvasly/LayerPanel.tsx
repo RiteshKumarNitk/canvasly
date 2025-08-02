@@ -4,7 +4,7 @@
 import type { CanvasElement } from "@/lib/types";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
-import { Eye, EyeOff, ArrowUp, ArrowDown, Trash2, Type, RectangleHorizontal, Circle, Image as ImageIcon } from "lucide-react";
+import { Eye, EyeOff, ArrowUp, ArrowDown, Trash2, Type, RectangleHorizontal, Circle, Image as ImageIcon, Triangle, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface LayerPanelProps {
@@ -21,6 +21,8 @@ function getIcon(type: CanvasElement['type']) {
     case 'text': return <Type className="h-4 w-4" />;
     case 'rect': return <RectangleHorizontal className="h-4 w-4" />;
     case 'circle': return <Circle className="h-4 w-4" />;
+    case 'triangle': return <Triangle className="h-4 w-4" />;
+    case 'star': return <Star className="h-4 w-4" />;
     case 'image': return <ImageIcon className="h-4 w-4" />;
   }
 }

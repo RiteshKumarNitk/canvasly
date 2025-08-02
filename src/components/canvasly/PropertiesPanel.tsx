@@ -1,15 +1,16 @@
 
 "use client";
 
-import type { CanvasElement, ShadowType } from '@/lib/types';
+import type { CanvasElement, ShadowType, FontFamily, TextAlign, TextElement } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Trash2, ArrowUp, ArrowDown } from 'lucide-react';
+import { Trash2, ArrowUp, ArrowDown, AlignLeft, AlignCenter, AlignRight } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast"
 import { Textarea } from '../ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 
 interface PropertiesPanelProps {
   element: CanvasElement;
@@ -32,6 +33,15 @@ const shadowOptions: {value: ShadowType, label: string}[] = [
   { value: 'md', label: 'Medium' },
   { value: 'lg', label: 'Large' },
   { value: 'xl', label: 'Extra Large' },
+]
+
+const fontOptions: {value: FontFamily, label: string}[] = [
+    { value: 'Roboto', label: 'Roboto' },
+    { value: 'Open Sans', label: 'Open Sans' },
+    { value: 'Lobster', label: 'Lobster' },
+    { value: 'Playfair Display', label: 'Playfair Display' },
+    { value: 'Pacifico', label: 'Pacifico' },
+    { value: 'Merriweather', label: 'Merriweather' },
 ]
 
 export function PropertiesPanel({ element, updateElement, deleteElement }: PropertiesPanelProps) {
@@ -64,7 +74,7 @@ export function PropertiesPanel({ element, updateElement, deleteElement }: Prope
 
   const changeZIndex = (direction: 'up' | 'down') => {
     const change = direction === 'up' ? 1 : -1;
-    updateElement(element.id, { zIndex: Math.max(0, element.zIndex + change) });
+    updateElement(element.id, { zIndex: element.zIndex + change });
   }
 
   return (
@@ -84,6 +94,9 @@ export function PropertiesPanel({ element, updateElement, deleteElement }: Prope
 
         <div className="space-y-2">
           <p className="text-sm font-medium text-muted-foreground">Styling</p>
+          {'backgroundColor' in element && (
+             <PropertyInput label="Background" name="backgroundColor" value={element.backgroundColor} onChange={handleInputChange} type="color" className="p-1" />
+          )}
           <PropertyInput label="Border Width" name="borderWidth" value={element.borderWidth} onChange={handleInputChange} type="number" min={0} />
           <PropertyInput label="Border Color" name="borderColor" value={element.borderColor} onChange={handleInputChange} type="color" className="p-1" />
           <div className="grid grid-cols-2 items-center gap-2">
@@ -106,12 +119,34 @@ export function PropertiesPanel({ element, updateElement, deleteElement }: Prope
             <Label htmlFor="text">Content</Label>
             <Textarea id="text" name="text" value={element.text} onChange={handleInputChange} className="bg-background" rows={3} />
             <PropertyInput label="Font Size" name="fontSize" value={element.fontSize} onChange={handleInputChange} type="number" min={1} />
+             <div className="grid grid-cols-2 items-center gap-2">
+              <Label className="text-sm text-muted-foreground">Font Family</Label>
+              <Select value={element.fontFamily} onValueChange={(value: FontFamily) => updateElement(element.id, { fontFamily: value })}>
+                <SelectTrigger className="h-8">
+                  <SelectValue placeholder="Select font" />
+                </SelectTrigger>
+                <SelectContent>
+                  {fontOptions.map(opt => <SelectItem key={opt.value} value={opt.value} style={{fontFamily: opt.value}}>{opt.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
             <PropertyInput label="Color" name="color" value={element.color} onChange={handleInputChange} type="color" className="p-1" />
+            <div className="grid grid-cols-2 items-center gap-2">
+              <Label className="text-sm text-muted-foreground">Alignment</Label>
+              <ToggleGroup 
+                type="single" 
+                value={element.textAlign} 
+                onValueChange={(value: TextAlign) => { if(value) updateElement(element.id, {textAlign: value})}}
+                className="grid grid-cols-3"
+                >
+                <ToggleGroupItem value="left" aria-label="Align left"><AlignLeft className="h-4 w-4"/></ToggleGroupItem>
+                <ToggleGroupItem value="center" aria-label="Align center"><AlignCenter className="h-4 w-4"/></ToggleGroupItem>
+                <ToggleGroupItem value="right" aria-label="Align right"><AlignRight className="h-4 w-4"/></ToggleGroupItem>
+              </ToggleGroup>
+            </div>
           </div>
         )}
-        {(element.type === 'rect' || element.type === 'circle') && (
-          <PropertyInput label="Background" name="backgroundColor" value={element.backgroundColor} onChange={handleInputChange} type="color" className="p-1" />
-        )}
+
         {element.type === 'image' && (
             <div className="space-y-2">
               <Label htmlFor="image-upload">Image Source</Label>
