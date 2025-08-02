@@ -11,6 +11,7 @@ import type { CanvasElement, ElementType } from '@/lib/types';
 import { useHotkeys } from '@/hooks/use-hotkeys';
 import { useToast } from '@/hooks/use-toast';
 import { AiImageDialog } from '@/components/canvasly/AiImageDialog';
+import { generateImageFlow } from '@/ai/flows/generate-image-flow';
 
 
 export default function Home() {
@@ -107,6 +108,27 @@ export default function Home() {
       return prev.map(el => el.id === id ? {...el, zIndex: minZ - 1} : el)
     });
   }, [updateHistory]);
+  
+  const handleAiGenerate = async (prompt: string) => {
+    setIsAiDialogOpen(false);
+    const { toastId } = toast({
+      title: "AI Image Generation",
+      description: "Generating your image, please wait...",
+    });
+    try {
+      const { imageUrl } = await generateImageFlow(prompt);
+      addElement('image', {
+        src: imageUrl,
+        'data-ai-hint': prompt.split(' ').slice(0, 2).join(' '),
+        width: 300,
+        height: 200,
+      });
+      toast({ toastId, title: "Success!", description: "Your AI image has been added to the canvas." });
+    } catch (error) {
+      console.error(error);
+      toast({ toastId, variant: "destructive", title: "Error", description: "Could not generate image." });
+    }
+  };
 
   const selectedElement = elements.find(el => el.id === selectedElementId) || null;
 
@@ -152,16 +174,7 @@ export default function Home() {
       <AiImageDialog
         isOpen={isAiDialogOpen}
         onClose={() => setIsAiDialogOpen(false)}
-        onGenerate={(prompt) => {
-          console.log("AI Image prompt:", prompt)
-          // Placeholder for actual AI generation
-          toast({
-            title: "AI Generation",
-            description: "AI Image generation is not implemented yet.",
-          });
-          addElement('image', {src: `https://placehold.co/300x200.png`, 'data-ai-hint': prompt.split(' ').slice(0, 2).join(' ')});
-          setIsAiDialogOpen(false);
-        }}
+        onGenerate={handleAiGenerate}
       />
     </>
   );

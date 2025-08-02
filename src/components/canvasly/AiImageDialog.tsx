@@ -13,25 +13,35 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Sparkles } from 'lucide-react';
+import { Sparkles, Loader2 } from 'lucide-react';
 
 interface AiImageDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  onGenerate: (prompt: string) => void;
+  onGenerate: (prompt: string) => Promise<void>;
 }
 
 export function AiImageDialog({ isOpen, onClose, onGenerate }: AiImageDialogProps) {
   const [prompt, setPrompt] = useState("");
+  const [isGenerating, setIsGenerating] = useState(false);
 
-  const handleGenerate = () => {
-    if (prompt) {
-      onGenerate(prompt);
+  const handleGenerate = async () => {
+    if (prompt && !isGenerating) {
+      setIsGenerating(true);
+      await onGenerate(prompt);
+      setIsGenerating(false);
+      setPrompt("");
     }
   };
+  
+  const handleOpenChange = (open: boolean) => {
+    if (!isGenerating) {
+      onClose();
+    }
+  }
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
@@ -53,12 +63,16 @@ export function AiImageDialog({ isOpen, onClose, onGenerate }: AiImageDialogProp
               onChange={(e) => setPrompt(e.target.value)}
               className="col-span-3"
               placeholder="e.g., A cute cat wearing a wizard hat"
+              disabled={isGenerating}
             />
           </div>
         </div>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-          <Button type="submit" onClick={handleGenerate} disabled={!prompt}>Generate</Button>
+          <Button type="button" variant="outline" onClick={onClose} disabled={isGenerating}>Cancel</Button>
+          <Button type="submit" onClick={handleGenerate} disabled={!prompt || isGenerating}>
+            {isGenerating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {isGenerating ? 'Generating...' : 'Generate'}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
