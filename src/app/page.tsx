@@ -313,6 +313,14 @@ export default function Home() {
 
   const openAiDialog = () => setIsAiDialogOpen(true);
 
+  const handleWheelZoom = (e: React.WheelEvent) => {
+    if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        const delta = e.deltaY > 0 ? -0.1 : 0.1;
+        setZoom(z => Math.max(0.2, Math.min(z + delta, 2)));
+    }
+  }
+
   if (!currentPage) {
     return (
         <div className="flex h-screen w-full items-center justify-center bg-background">
@@ -432,7 +440,10 @@ export default function Home() {
                     </Button>
                 </div>
             </header>
-            <main className="flex-1 relative bg-gray-200 dark:bg-gray-800 overflow-auto p-4 flex items-start justify-center">
+            <main 
+                className="flex-1 relative bg-gray-200 dark:bg-gray-800 overflow-auto p-4 flex items-start justify-center"
+                onWheel={handleWheelZoom}
+            >
                 <div className="flex flex-col items-center gap-4">
                     <Canvas
                         ref={canvasRef}
