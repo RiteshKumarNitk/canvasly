@@ -117,7 +117,7 @@ export function PropertiesPanel({ element, updateElement, deleteElement, bringTo
           <PropertyInput label="Y" name="y" value={Math.round(element.y)} onChange={handleInputChange} type="number" />
           <PropertyInput label="Width" name="width" value={Math.round(element.width)} onChange={handleInputChange} type="number" min={1} />
           {element.type !== 'line' && <PropertyInput label="Height" name="height" value={Math.round(element.height)} onChange={handleInputChange} type="number" min={1} />}
-          <PropertyInput label="Rotation" name="rotation" value={element.rotation} onChange={handleInputChange} type="number" />
+          <PropertyInput label="Rotation" name="rotation" value={Math.round(element.rotation)} onChange={handleInputChange} type="number" />
         </div>
         
         <Separator/>
@@ -224,5 +224,3 @@ export function PropertiesPanel({ element, updateElement, deleteElement, bringTo
     </aside>
   );
 }
-
-    
