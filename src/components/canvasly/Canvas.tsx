@@ -113,9 +113,12 @@ function renderElementContent(el: CanvasElement) {
       return <path d={pathData} style={{ stroke: drawingEl.stroke, fill: drawingEl.stroke, strokeWidth: 0, pointerEvents: 'none' }} />;
     case 'vector':
         const vectorEl = el as VectorElement;
+        // Strip fill and stroke attributes to allow CSS to control color
         const processedSvg = vectorEl.svg
             .replace(/width="[^"]*"/, 'width="100%"')
-            .replace(/height="[^"]*"/, 'height="100%"');
+            .replace(/height="[^"]*"/, 'height="100%"')
+            .replace(/fill="[^"]*"/g, '')
+            .replace(/stroke="[^"]*"/g, '');
 
         return <div 
             style={{ ...commonStyle, border: 'none', color: vectorEl.color, fill: 'currentColor' }} 
@@ -398,4 +401,6 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
 Canvas.displayName = "Canvas";
 
     
+    
+
     
