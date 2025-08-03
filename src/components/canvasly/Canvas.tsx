@@ -30,26 +30,57 @@ function renderElementContent(el: CanvasElement) {
     height: '100%',
     pointerEvents: 'none',
     border: `${el.borderWidth}px solid ${el.borderColor}`,
-    backgroundColor: 'backgroundColor' in el ? el.backgroundColor : undefined,
   };
+
+  const svgStyle: React.CSSProperties = {
+    ...commonStyle,
+    border: 'none',
+  }
+
+  const SvgBorder = () => (
+     <rect
+        x={el.borderWidth / 2}
+        y={el.borderWidth / 2}
+        width={el.width - el.borderWidth}
+        height={el.height - el.borderWidth}
+        fill="transparent"
+        stroke={el.borderColor}
+        strokeWidth={el.borderWidth}
+      />
+  )
 
   switch (el.type) {
     case 'text':
       return (
-        <div style={{ ...commonStyle, backgroundColor: 'transparent', color: el.color, fontSize: `${el.fontSize}px`, fontFamily: el.fontFamily, lineHeight: 1.2, whiteSpace: 'pre-wrap', wordBreak: 'break-word', textAlign: el.textAlign }}>
+        <div style={{ ...commonStyle, border: 'none', backgroundColor: 'transparent', color: el.color, fontSize: `${el.fontSize}px`, fontFamily: el.fontFamily, lineHeight: 1.2, whiteSpace: 'pre-wrap', wordBreak: 'break-word', textAlign: el.textAlign }}>
           {el.text}
         </div>
       );
     case 'rect':
-      return <div style={{ ...commonStyle }} />;
+      return <div style={{ ...commonStyle, backgroundColor: el.backgroundColor }} />;
     case 'circle':
-      return <div style={{ ...commonStyle, borderRadius: '50%' }} />;
+      return <div style={{ ...commonStyle, borderRadius: '50%', backgroundColor: el.backgroundColor }} />;
     case 'triangle':
-        return <div style={{ ...commonStyle, clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)', backgroundColor: el.backgroundColor }} />;
+        return (
+            <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style={svgStyle}>
+                <polygon points="50,0 100,100 0,100" fill={el.backgroundColor} />
+                <SvgBorder />
+            </svg>
+        );
     case 'star':
-        return <div style={{ ...commonStyle, clipPath: 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)', backgroundColor: el.backgroundColor }} />;
+        return (
+            <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style={svgStyle}>
+                <polygon points="50,0 61,35 98,35 68,57 79,91 50,70 21,91 32,57 2,35 39,35" fill={el.backgroundColor} />
+                 <SvgBorder />
+            </svg>
+        );
     case 'pentagon':
-        return <div style={{ ...commonStyle, clipPath: 'polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%)', backgroundColor: el.backgroundColor }} />;
+         return (
+            <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style={svgStyle}>
+                <polygon points="50,0 100,38 82,100 18,100 0,38" fill={el.backgroundColor} />
+                 <SvgBorder />
+            </svg>
+        );
     case 'line':
         const lineEl = el as LineElement;
         return <div style={{ ...commonStyle, backgroundColor: lineEl.stroke, height: `${lineEl.strokeWidth}px` }} />;
@@ -268,3 +299,5 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
 });
 
 Canvas.displayName = "Canvas";
+
+    

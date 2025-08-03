@@ -20,7 +20,7 @@ import { PropertiesPanel } from '@/components/canvasly/PropertiesPanel';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 
 type PageSize = 'A4' | 'A3' | 'Letter';
 
@@ -138,30 +138,6 @@ export default function Home() {
     }
   }, [canRedo, historyIndex]);
 
-  const handleExport = useCallback(() => {
-    if (canvasRef.current) {
-      const { id: toastId, update } = toast({
-        title: "Exporting Design",
-        description: "Preparing your design for download...",
-      });
-      html2canvas(canvasRef.current, {
-        useCORS: true,
-        scale: 2, 
-        backgroundColor: null,
-        logging: false
-      }).then(canvas => {
-        const link = document.createElement('a');
-        link.download = `${currentDesign.name.replace(/\s+/g, '-') || 'design'}.png`;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
-        update({ id: toastId, title: "Export Successful!", description: "Your design has been downloaded." });
-      }).catch(err => {
-        console.error("Export failed", err);
-        update({ id: toastId, variant: "destructive", title: "Export Failed", description: "Could not export your design." });
-      });
-    }
-  }, [currentDesign?.name, toast]);
-
   const deleteElement = useCallback((id: string) => {
     setElements(prev => prev.filter(el => el.id !== id));
     if (selectedElementId === id) {
@@ -174,6 +150,30 @@ export default function Home() {
       deleteElement(selectedElementId);
     }
   }, [selectedElementId, deleteElement]);
+
+  const handleExport = useCallback((format: 'png' | 'jpeg') => {
+    if (canvasRef.current) {
+      const { id: toastId, update } = toast({
+        title: "Exporting Design",
+        description: "Preparing your design for download...",
+      });
+      html2canvas(canvasRef.current, {
+        useCORS: true,
+        scale: 2, 
+        backgroundColor: '#ffffff',
+        logging: false
+      }).then(canvas => {
+        const link = document.createElement('a');
+        link.download = `${currentDesign.name.replace(/\s+/g, '-') || 'design'}.${format}`;
+        link.href = canvas.toDataURL(`image/${format}`, 1.0);
+        link.click();
+        update({ id: toastId, title: "Export Successful!", description: "Your design has been downloaded." });
+      }).catch(err => {
+        console.error("Export failed", err);
+        update({ id: toastId, variant: "destructive", title: "Export Failed", description: "Could not export your design." });
+      });
+    }
+  }, [currentDesign?.name, toast]);
   
   const copySelectedElement = useCallback(() => {
     const selectedElement = currentDesign?.elements.find(el => el.id === selectedElementId);
@@ -514,10 +514,18 @@ export default function Home() {
 
                     <Button onClick={() => setIsSaveDialogOpen(true)} variant="ghost" size="icon" className="h-8 w-8"><Save/></Button>
                     <Button onClick={() => setIsLoadDialogOpen(true)} variant="ghost" size="icon" className="h-8 w-8"><FolderOpen/></Button>
-                    <Button onClick={handleExport} variant="outline" className="bg-primary text-primary-foreground hover:bg-primary/90 h-9">
-                    <Download className="mr-2 h-4 w-4" />
-                    Export
-                    </Button>
+                     <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                         <Button variant="outline" className="bg-primary text-primary-foreground hover:bg-primary/90 h-9">
+                            <Download className="mr-2 h-4 w-4" />
+                            Export
+                         </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent>
+                        <DropdownMenuItem onClick={() => handleExport('png')}>Export as PNG</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleExport('jpeg')}>Export as JPG</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
             </header>
             <main 
@@ -573,3 +581,5 @@ export default function Home() {
     </>
   );
 }
+
+    
