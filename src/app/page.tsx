@@ -172,7 +172,7 @@ export default function Home() {
           });
           html2canvas(canvasRef.current, {
             useCORS: true,
-            scale: 2, 
+            scale: 3, 
             backgroundColor: '#ffffff',
             logging: false
           }).then(canvas => {
