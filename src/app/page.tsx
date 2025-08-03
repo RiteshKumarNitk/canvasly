@@ -14,32 +14,40 @@ import { db } from "@/lib/firebase";
 import html2canvas from 'html2canvas';
 import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, useSidebar } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
-import { Download, Undo, Redo, Save, FolderOpen, RotateCw, Type, RectangleHorizontal, Circle, Triangle, Star, Image as ImageIcon, Sparkles, Plus, Trash2, Pencil, GripVertical, Minus, ArrowRight, Pentagon, Table, ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from 'lucide-react';
+import { Download, Undo, Redo, Save, FolderOpen, RotateCw, Type, RectangleHorizontal, Circle, Triangle, Star, Image as ImageIcon, Sparkles, Plus, Trash2, Pencil, GripVertical, Minus, ArrowRight, Pentagon, Table, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, FileText } from 'lucide-react';
 import { Canvas } from '@/components/canvasly/Canvas';
 import { PropertiesPanel } from '@/components/canvasly/PropertiesPanel';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+
+type PageSize = 'A4' | 'A3' | 'Letter';
+
+const PAGE_DIMENSIONS = {
+  A4: { width: 794, height: 1123 },
+  A3: { width: 1123, height: 1587 },
+  Letter: { width: 816, height: 1056 },
+}
 
 type DesignState = {
   id: string | null;
   name: string;
-  pages: Page[];
+  elements: CanvasElement[];
+  pageSize: PageSize;
   orientation: PageOrientation;
   width: number;
   height: number;
 }
 
-const A4_DIMENSIONS = {
-  portrait: { width: 794, height: 1123 },
-  landscape: { width: 1123, height: 794 },
-}
-
-const createNewPage = (): Page => ({
+const createNewDesign = (): DesignState => ({
   id: crypto.randomUUID(),
+  name: 'Untitled Design',
   elements: [],
-  width: A4_DIMENSIONS.portrait.width,
-  height: A4_DIMENSIONS.portrait.height,
+  pageSize: 'A4',
+  orientation: 'portrait',
+  width: PAGE_DIMENSIONS.A4.width,
+  height: PAGE_DIMENSIONS.A4.height,
 });
 
 const SidebarToggleButton = () => {
@@ -60,31 +68,18 @@ export default function Home() {
   const [isLoadDialogOpen, setIsLoadDialogOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [activeTool, setActiveTool] = useState<'elements' | 'tools'>('elements');
-  const [currentPageIndex, setCurrentPageIndex] = useState(0);
   const [zoom, setZoom] = useState(1);
   const { toast } = useToast();
   const canvasRef = useRef<HTMLDivElement>(null);
 
 
   const currentDesign = useMemo(() => {
-    return history[historyIndex] || { id: null, name: 'Untitled', pages: [createNewPage()], orientation: 'portrait', ...A4_DIMENSIONS.portrait };
+    return history[historyIndex] || createNewDesign();
   }, [history, historyIndex]);
-
-  const currentPage = useMemo(() => {
-    return currentDesign.pages[currentPageIndex];
-  }, [currentDesign, currentPageIndex]);
-
 
   useEffect(() => {
     if (history.length === 0) {
-      const initialDesign: DesignState = {
-        id: crypto.randomUUID(),
-        name: 'Untitled Design',
-        pages: [createNewPage()],
-        orientation: 'portrait',
-        ...A4_DIMENSIONS.portrait
-      };
-      setHistory([initialDesign]);
+      setHistory([createNewDesign()]);
       setHistoryIndex(0);
     }
   }, [history.length]);
@@ -102,32 +97,24 @@ export default function Home() {
     updateHistory(newDesign);
   };
   
-  const setElements = (updater: (prev: CanvasElement[]) => CanvasElement[], pageIndex: number) => {
-    setDesign(prev => {
-        const newPages = [...prev.pages];
-        newPages[pageIndex] = {
-            ...newPages[pageIndex],
-            elements: updater(newPages[pageIndex].elements)
-        };
-        return { ...prev, pages: newPages };
-    });
-  };
-
-  const addPage = () => {
+  const setElements = (updater: (prev: CanvasElement[]) => CanvasElement[]) => {
     setDesign(prev => ({
         ...prev,
-        pages: [...prev.pages, createNewPage()]
+        elements: updater(prev.elements)
     }));
-    setCurrentPageIndex(currentDesign.pages.length);
-  }
+  };
   
-  const setPageOrientation = useCallback((orientation: PageOrientation) => {
-    const dimensions = A4_DIMENSIONS[orientation];
+  const setPageSize = useCallback((pageSize: PageSize, orientation: PageOrientation) => {
+    const newDimensions = PAGE_DIMENSIONS[pageSize];
+    const newWidth = orientation === 'portrait' ? newDimensions.width : newDimensions.height;
+    const newHeight = orientation === 'portrait' ? newDimensions.height : newDimensions.width;
+
     setDesign(prev => ({
       ...prev,
+      pageSize,
       orientation,
-      ...dimensions,
-      pages: prev.pages.map(p => ({...p, ...dimensions}))
+      width: newWidth,
+      height: newHeight,
     }));
   }, []);
 
@@ -162,7 +149,7 @@ export default function Home() {
         logging: false
       }).then(canvas => {
         const link = document.createElement('a');
-        link.download = `${currentDesign.name.replace(/\s+/g, '-') || 'design'}-page-${currentPageIndex + 1}.png`;
+        link.download = `${currentDesign.name.replace(/\s+/g, '-') || 'design'}.png`;
         link.href = canvas.toDataURL('image/png');
         link.click();
         update({ id: toastId, title: "Export Successful!", description: "Your design has been downloaded." });
@@ -171,7 +158,7 @@ export default function Home() {
         update({ id: toastId, variant: "destructive", title: "Export Failed", description: "Could not export your design." });
       });
     }
-  }, [currentDesign.name, currentPageIndex, toast]);
+  }, [currentDesign.name, toast]);
 
   const deleteSelectedElement = useCallback(() => {
     if (selectedElementId) {
@@ -191,15 +178,16 @@ export default function Home() {
   ]);
 
   const addElement = useCallback((type: ElementType, props: Partial<CanvasElement> = {}) => {
+    const maxZ = Math.max(-1, ...currentDesign.elements.map(el => el.zIndex));
     const newElement: CanvasElement = {
       id: crypto.randomUUID(),
       type,
-      x: (currentPage.width / 2) - 75,
-      y: (currentPage.height / 2) - 50,
+      x: (currentDesign.width / 2) - 75,
+      y: (currentDesign.height / 2) - 50,
       width: 100,
       height: 100,
       rotation: 0,
-      zIndex: currentPage.elements.length,
+      zIndex: maxZ + 1,
       ...props,
       ...(type === 'text' && {
         text: 'Hello World',
@@ -221,34 +209,46 @@ export default function Home() {
       ...(type === 'image' && { src: 'https://placehold.co/100x100.png', 'data-ai-hint': 'abstract', borderWidth: 0, borderColor: '#000000', shadow: 'none' }),
       ...(type === 'line' && { height: 2, stroke: '#000000', strokeWidth: 2, borderWidth: 0, borderColor: '#000000', shadow: 'none' }),
     } as CanvasElement;
-    setElements(prev => [...prev, newElement], currentPageIndex);
+    setElements(prev => [...prev, newElement]);
     setSelectedElementId(newElement.id);
-  }, [currentPage.width, currentPage.height, currentPage.elements.length, currentPageIndex]);
+  }, [currentDesign.width, currentDesign.height, currentDesign.elements]);
 
   const updateElement = useCallback((id: string, newProps: Partial<CanvasElement>) => {
-    setElements(prev => prev.map(el => (el.id === id ? { ...el, ...newProps } : el)), currentPageIndex);
-  }, [currentPageIndex]);
+    setElements(prev => prev.map(el => (el.id === id ? { ...el, ...newProps } : el)));
+  }, []);
   
   const deleteElement = useCallback((id: string) => {
-    setElements(prev => prev.filter(el => el.id !== id), currentPageIndex);
+    setElements(prev => prev.filter(el => el.id !== id));
     if (selectedElementId === id) {
       setSelectedElementId(null);
     }
-  }, [selectedElementId, currentPageIndex]);
+  }, [selectedElementId]);
   
   const bringToFront = useCallback((id: string) => {
     setElements(prev => {
       const maxZ = Math.max(-1, ...prev.map(el => el.zIndex));
       return prev.map(el => el.id === id ? {...el, zIndex: maxZ + 1} : el)
-    }, currentPageIndex);
-  }, [currentPageIndex]);
+    });
+  }, []);
 
   const sendToBack = useCallback((id: string) => {
     setElements(prev => {
       const minZ = Math.min(Infinity, ...prev.map(el => el.zIndex));
-      return prev.map(el => el.id === id ? {...el, zIndex: minZ - 1} : el)
-    }, currentPageIndex);
-  }, [currentPageIndex]);
+      const targetZ = minZ - 1;
+      const zIndices = new Set(prev.map(el => el.zIndex));
+
+      // If the target zIndex is already taken, we need to shift others.
+      if (zIndices.has(targetZ)) {
+        return prev.map(el => {
+          if (el.id === id) return { ...el, zIndex: targetZ };
+          if (el.zIndex <= targetZ) return { ...el, zIndex: el.zIndex - 1 };
+          return el;
+        });
+      }
+
+      return prev.map(el => el.id === id ? {...el, zIndex: targetZ} : el)
+    });
+  }, []);
   
   const handleAiGenerate = async (prompt: string) => {
     setIsAiDialogOpen(false);
@@ -261,8 +261,8 @@ export default function Home() {
       addElement('image', {
         src: imageUrl,
         'data-ai-hint': prompt.split(' ').slice(0, 2).join(' '),
-        x: (currentPage.width / 2) - 150,
-        y: (currentPage.height / 2) - 100,
+        x: (currentDesign.width / 2) - 150,
+        y: (currentDesign.height / 2) - 100,
         width: 300,
         height: 200,
       });
@@ -276,11 +276,19 @@ export default function Home() {
   const handleSaveDesign = async (name: string) => {
     setIsSaving(true);
     const id = currentDesign.id || crypto.randomUUID();
+    // This is a bit of a hack to make the linter happy, since we removed pages
+    const page: Page = {
+        id: crypto.randomUUID(),
+        elements: currentDesign.elements,
+        width: currentDesign.width,
+        height: currentDesign.height,
+    }
     const designToSave: Design = {
       id,
       name,
-      pages: currentDesign.pages,
+      pages: [page],
       orientation: currentDesign.orientation,
+      pageSize: currentDesign.pageSize,
       width: currentDesign.width,
       height: currentDesign.height,
       createdAt: new Date().toISOString(),
@@ -301,21 +309,22 @@ export default function Home() {
   };
 
   const handleLoadDesign = (design: Design) => {
+    const firstPage = design.pages?.[0];
     updateHistory({
       id: design.id,
       name: design.name,
-      pages: design.pages || [createNewPage()],
+      elements: firstPage?.elements || [],
       orientation: design.orientation || 'portrait',
-      width: design.width || A4_DIMENSIONS.portrait.width,
-      height: design.height || A4_DIMENSIONS.portrait.height,
+      pageSize: design.pageSize || 'A4',
+      width: design.width || PAGE_DIMENSIONS.A4.width,
+      height: design.height || PAGE_DIMENSIONS.A4.height,
     });
-    setCurrentPageIndex(0);
     setSelectedElementId(null);
     setIsLoadDialogOpen(false);
     toast({ title: "Load Successful!", description: `"${design.name}" has been loaded.` });
   };
   
-  const selectedElement = currentPage?.elements.find(el => el.id === selectedElementId) || null;
+  const selectedElement = currentDesign?.elements.find(el => el.id === selectedElementId) || null;
 
   const openAiDialog = () => setIsAiDialogOpen(true);
 
@@ -327,7 +336,7 @@ export default function Home() {
     }
   }
 
-  if (!currentPage) {
+  if (!currentDesign) {
     return (
         <div className="flex h-screen w-full items-center justify-center bg-background">
             <p>Loading design...</p>
@@ -435,9 +444,23 @@ export default function Home() {
                  
                     <Button onClick={undo} disabled={!canUndo} variant="ghost" size="icon" className="h-8 w-8"><Undo /></Button>
                     <Button onClick={redo} disabled={!canRedo} variant="ghost" size="icon" className="h-8 w-8"><Redo /></Button>
-                    <Button onClick={() => setPageOrientation(currentDesign.orientation === 'portrait' ? 'landscape' : 'portrait')} variant="ghost" size="icon" className="h-8 w-8" title={`Switch to ${currentDesign.orientation === 'portrait' ? 'Landscape' : 'Portrait'}`}>
-                        <RotateCw/>
-                    </Button>
+                    
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" title="Page Size">
+                          <FileText />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent>
+                        <DropdownMenuItem onClick={() => setPageSize('A4', 'portrait')}>A4 Portrait</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setPageSize('A4', 'landscape')}>A4 Landscape</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setPageSize('A3', 'portrait')}>A3 Portrait</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setPageSize('A3', 'landscape')}>A3 Landscape</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setPageSize('Letter', 'portrait')}>Letter Portrait</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setPageSize('Letter', 'landscape')}>Letter Landscape</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+
                     <Button onClick={() => setIsSaveDialogOpen(true)} variant="ghost" size="icon" className="h-8 w-8"><Save/></Button>
                     <Button onClick={() => setIsLoadDialogOpen(true)} variant="ghost" size="icon" className="h-8 w-8"><FolderOpen/></Button>
                     <Button onClick={handleExport} variant="outline" className="bg-primary text-primary-foreground hover:bg-primary/90 h-9">
@@ -451,26 +474,17 @@ export default function Home() {
                 onWheel={handleWheelZoom}
                 style={{ userSelect: 'none' }}
             >
-                <div className="flex flex-col items-center gap-4">
+                <div className="flex flex-col items-center gap-4 py-4">
                     <Canvas
                         ref={canvasRef}
-                        width={currentPage.width}
-                        height={currentPage.height}
-                        elements={currentPage.elements}
+                        width={currentDesign.width}
+                        height={currentDesign.height}
+                        elements={currentDesign.elements}
                         selectedElementId={selectedElementId}
                         setSelectedElementId={setSelectedElementId}
                         updateElement={updateElement}
                         zoom={zoom}
                     />
-                     <div className="flex items-center gap-2 bg-card p-1 rounded-lg shadow-md">
-                        <Button variant="ghost" size="icon" onClick={() => setCurrentPageIndex(p => Math.max(0, p - 1))} disabled={currentPageIndex === 0}><ChevronLeft/></Button>
-                        <span className="text-sm font-medium">Page {currentPageIndex + 1} of {currentDesign.pages.length}</span>
-                        <Button variant="ghost" size="icon" onClick={() => setCurrentPageIndex(p => Math.min(currentDesign.pages.length - 1, p + 1))} disabled={currentPageIndex === currentDesign.pages.length - 1}><ChevronRight/></Button>
-                        <Button variant="outline" size="sm" onClick={addPage}>
-                            <Plus className="mr-2 h-4 w-4"/>
-                            Add Page
-                        </Button>
-                    </div>
                 </div>
             </main>
           </div>
@@ -508,5 +522,3 @@ export default function Home() {
     </>
   );
 }
-
-    
