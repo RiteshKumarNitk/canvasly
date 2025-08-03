@@ -77,24 +77,28 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
   updateElement,
   zoom
 }, ref) => {
-  const [dragStart, setDragStart] = useState<{ x: number; y: number; elX: number; elY: number } | null>(null);
+  const [dragStart, setDragStart] = useState<{ startX: number; startY: number; elX: number; elY: number; } | null>(null);
   const a4SheetRef = useRef<HTMLDivElement>(null);
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>, el: CanvasElement) => {
     e.stopPropagation();
     setSelectedElementId(el.id);
-    setDragStart({
-      x: e.clientX,
-      y: e.clientY,
-      elX: el.x,
-      elY: el.y,
-    });
+    
+    if (a4SheetRef.current) {
+        const rect = a4SheetRef.current.getBoundingClientRect();
+        setDragStart({
+            startX: e.clientX,
+            startY: e.clientY,
+            elX: el.x,
+            elY: el.y,
+        });
+    }
   };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (dragStart && selectedElementId) {
-      const dx = (e.clientX - dragStart.x) / zoom;
-      const dy = (e.clientY - dragStart.y) / zoom;
+      const dx = (e.clientX - dragStart.startX) / zoom;
+      const dy = (e.clientY - dragStart.startY) / zoom;
       updateElement(selectedElementId, { x: dragStart.elX + dx, y: dragStart.elY + dy });
     }
   };
@@ -104,8 +108,8 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
   };
   
   const handleCanvasClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.target === a4SheetRef.current) {
-      setSelectedElementId(null);
+    if (e.target === e.currentTarget) {
+        setSelectedElementId(null);
     }
   };
 
