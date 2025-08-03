@@ -212,8 +212,8 @@ export default function Home() {
   ]);
 
   const addElement = useCallback((type: ElementType, props: Partial<CanvasElement> = {}) => {
-    const maxZ = Math.max(-1, ...currentDesign.elements.map(el => el.zIndex));
-    const newElement: CanvasElement = {
+    const maxZ = Math.max(0, ...currentDesign.elements.map(el => el.zIndex));
+    let newElement: Partial<CanvasElement> = {
       id: crypto.randomUUID(),
       type,
       x: (currentDesign.width / 2) - 75,
@@ -222,29 +222,50 @@ export default function Home() {
       height: 100,
       rotation: 0,
       zIndex: maxZ + 1,
-      ...props,
-      ...(type === 'text' && {
-        text: 'Hello World',
-        fontSize: 24,
-        fontFamily: 'Roboto',
-        color: '#000000',
-        width: 150,
-        height: 40,
-        borderWidth: 0,
-        borderColor: '#000000',
-        shadow: 'none',
-        textAlign: 'left',
-      }),
-      ...(type === 'rect' && { backgroundColor: '#34A853', borderWidth: 0, borderColor: '#000000', shadow: 'none' }),
-      ...(type === 'circle' && { backgroundColor: '#4285F4', borderWidth: 0, borderColor: '#000000', shadow: 'none' }),
-      ...(type === 'triangle' && { backgroundColor: '#FBBC05', borderWidth: 0, borderColor: '#000000', shadow: 'none' }),
-      ...(type === 'star' && { backgroundColor: '#EA4335', borderWidth: 0, borderColor: '#000000', shadow: 'none' }),
-      ...(type === 'pentagon' && { backgroundColor: '#4285F4', borderWidth: 0, borderColor: '#000000', shadow: 'none' }),
-      ...(type === 'image' && { src: 'https://placehold.co/100x100.png', 'data-ai-hint': 'abstract', borderWidth: 0, borderColor: '#000000', shadow: 'none' }),
-      ...(type === 'line' && { height: 2, stroke: '#000000', strokeWidth: 2, borderWidth: 0, borderColor: '#000000', shadow: 'none' }),
-    } as CanvasElement;
-    setElements(prev => [...prev, newElement]);
-    setSelectedElementId(newElement.id);
+      borderWidth: 0,
+      borderColor: '#000000',
+      shadow: 'none',
+      ...props
+    };
+
+    switch (type) {
+        case 'text':
+            newElement = {
+                ...newElement,
+                text: 'Hello World',
+                fontSize: 24,
+                fontFamily: 'Roboto',
+                color: '#000000',
+                width: 150,
+                height: 40,
+                textAlign: 'left',
+            };
+            break;
+        case 'rect':
+            newElement = { ...newElement, type: 'rect', backgroundColor: '#34A853' };
+            break;
+        case 'circle':
+            newElement = { ...newElement, type: 'circle', backgroundColor: '#4285F4' };
+            break;
+        case 'triangle':
+            newElement = { ...newElement, type: 'triangle', backgroundColor: '#FBBC05' };
+            break;
+        case 'star':
+            newElement = { ...newElement, type: 'star', backgroundColor: '#EA4335' };
+            break;
+        case 'pentagon':
+            newElement = { ...newElement, type: 'pentagon', backgroundColor: '#4285F4' };
+            break;
+        case 'image':
+            newElement = { ...newElement, type: 'image', src: 'https://placehold.co/100x100.png', 'data-ai-hint': 'abstract' };
+            break;
+        case 'line':
+            newElement = { ...newElement, type: 'line', height: 2, stroke: '#000000', strokeWidth: 2 };
+            break;
+    }
+    
+    setElements(prev => [...prev, newElement as CanvasElement]);
+    setSelectedElementId(newElement.id!);
   }, [currentDesign?.width, currentDesign?.height, currentDesign?.elements, setElements]);
 
   const updateElement = useCallback((id: string, newProps: Partial<CanvasElement>) => {
@@ -552,7 +573,3 @@ export default function Home() {
     </>
   );
 }
-
-    
-
-    
