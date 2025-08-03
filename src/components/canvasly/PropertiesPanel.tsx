@@ -5,12 +5,13 @@ import type { CanvasElement, ShadowType, FontFamily, TextAlign, TextElement, Lin
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Trash2, ArrowUp, ArrowDown, AlignLeft, AlignCenter, AlignRight, Layers, ArrowUpFromLine, ArrowDownToLine } from 'lucide-react';
+import { Trash2, ArrowUp, ArrowDown, AlignLeft, AlignCenter, AlignRight, Layers, ArrowUpFromLine, ArrowDownToLine, Upload } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast"
 import { Textarea } from '../ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import React from 'react';
 
 interface PropertiesPanelProps {
   element: CanvasElement;
@@ -48,6 +49,7 @@ const fontOptions: {value: FontFamily, label: string}[] = [
 
 export function PropertiesPanel({ element, updateElement, deleteElement, bringToFront, sendToBack }: PropertiesPanelProps) {
   const { toast } = useToast();
+  const svgFileInputRef = React.useRef<HTMLInputElement>(null);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -73,6 +75,26 @@ export function PropertiesPanel({ element, updateElement, deleteElement, bringTo
       reader.readAsDataURL(file);
     }
   };
+
+  const handleSvgUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      if (file.type !== 'image/svg+xml') {
+        toast({
+          variant: "destructive",
+          title: "Invalid file type",
+          description: "Please upload an SVG file.",
+        });
+        return;
+      }
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        updateElement(element.id, { svg: reader.result as string });
+      };
+      reader.readAsText(file);
+    }
+  }
+
 
   return (
     <aside className="w-80 bg-card border-l border-border p-4 flex flex-col gap-4 z-10">
@@ -169,9 +191,20 @@ export function PropertiesPanel({ element, updateElement, deleteElement, bringTo
 
         {element.type === 'vector' && (
           <div className="space-y-2">
-             <p className="text-sm font-medium text-muted-foreground capitalize">Vector</p>
-             <PropertyInput label="Color" name="color" value={(element as VectorElement).color} onChange={handleInputChange} type="color" className="p-1" />
-             <Textarea name="svg" value={(element as VectorElement).svg} onChange={handleInputChange} rows={4} placeholder="Paste SVG code here" />
+            <p className="text-sm font-medium text-muted-foreground capitalize">Vector</p>
+            <PropertyInput label="Color" name="color" value={(element as VectorElement).color} onChange={handleInputChange} type="color" className="p-1" />
+            <div className="space-y-1">
+                <Label>SVG Code</Label>
+                <Textarea name="svg" value={(element as VectorElement).svg} onChange={handleInputChange} rows={4} placeholder="Paste SVG code here" />
+            </div>
+            <div className="space-y-1">
+                <Label>Upload SVG</Label>
+                <Input id="svg-upload" type="file" accept="image/svg+xml" onChange={handleSvgUpload} className="hidden" ref={svgFileInputRef} />
+                <Button variant="outline" size="sm" className="w-full" onClick={() => svgFileInputRef.current?.click()}>
+                    <Upload className="mr-2 h-4 w-4" />
+                    Upload SVG File
+                </Button>
+            </div>
           </div>
         )}
 

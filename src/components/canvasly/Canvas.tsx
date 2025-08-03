@@ -113,7 +113,7 @@ function renderElementContent(el: CanvasElement) {
       return <path d={pathData} style={{ stroke: drawingEl.stroke, fill: drawingEl.stroke, strokeWidth: 0, pointerEvents: 'none' }} />;
     case 'vector':
       const vectorEl = el as VectorElement;
-      return <div style={{...commonStyle, border: 'none', color: vectorEl.color }} dangerouslySetInnerHTML={{ __html: vectorEl.svg }} />;
+      return <div style={{...commonStyle, border: 'none', color: vectorEl.color, fill: 'currentColor' }} dangerouslySetInnerHTML={{ __html: vectorEl.svg }} />;
     default:
       return null;
   }
@@ -390,4 +390,5 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
 
 Canvas.displayName = "Canvas";
 
+    
     
