@@ -1,7 +1,7 @@
 
 "use client";
 
-import type { CanvasElement, ShadowType, FontFamily, TextAlign, TextElement } from '@/lib/types';
+import type { CanvasElement, ShadowType, FontFamily, TextAlign, TextElement, LineElement } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -51,7 +51,7 @@ export function PropertiesPanel({ element, updateElement, deleteElement, bringTo
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    const isNumeric = ['x', 'y', 'width', 'height', 'rotation', 'fontSize', 'zIndex', 'borderWidth'].includes(name);
+    const isNumeric = ['x', 'y', 'width', 'height', 'rotation', 'fontSize', 'zIndex', 'borderWidth', 'strokeWidth'].includes(name);
     updateElement(element.id, { [name]: isNumeric ? Number(value) : value });
   };
   
@@ -94,7 +94,7 @@ export function PropertiesPanel({ element, updateElement, deleteElement, bringTo
           <PropertyInput label="X" name="x" value={Math.round(element.x)} onChange={handleInputChange} type="number" />
           <PropertyInput label="Y" name="y" value={Math.round(element.y)} onChange={handleInputChange} type="number" />
           <PropertyInput label="Width" name="width" value={Math.round(element.width)} onChange={handleInputChange} type="number" min={1} />
-          <PropertyInput label="Height" name="height" value={Math.round(element.height)} onChange={handleInputChange} type="number" min={1} />
+          {element.type !== 'line' && <PropertyInput label="Height" name="height" value={Math.round(element.height)} onChange={handleInputChange} type="number" min={1} />}
           <PropertyInput label="Rotation" name="rotation" value={element.rotation} onChange={handleInputChange} type="number" />
         </div>
         
@@ -105,8 +105,12 @@ export function PropertiesPanel({ element, updateElement, deleteElement, bringTo
           {'backgroundColor' in element && (
              <PropertyInput label="Background" name="backgroundColor" value={element.backgroundColor} onChange={handleInputChange} type="color" className="p-1" />
           )}
-          <PropertyInput label="Border Width" name="borderWidth" value={element.borderWidth} onChange={handleInputChange} type="number" min={0} />
-          <PropertyInput label="Border Color" name="borderColor" value={element.borderColor} onChange={handleInputChange} type="color" className="p-1" />
+          {element.type !== 'line' && (
+              <>
+                <PropertyInput label="Border Width" name="borderWidth" value={element.borderWidth} onChange={handleInputChange} type="number" min={0} />
+                <PropertyInput label="Border Color" name="borderColor" value={element.borderColor} onChange={handleInputChange} type="color" className="p-1" />
+              </>
+          )}
           <div className="grid grid-cols-2 items-center gap-2">
             <Label className="text-sm text-muted-foreground">Shadow</Label>
             <Select value={element.shadow} onValueChange={(value: ShadowType) => updateElement(element.id, { shadow: value })}>
@@ -155,6 +159,14 @@ export function PropertiesPanel({ element, updateElement, deleteElement, bringTo
           </div>
         )}
 
+        {element.type === 'line' && (
+          <div className="space-y-2">
+             <p className="text-sm font-medium text-muted-foreground">Line</p>
+             <PropertyInput label="Stroke" name="stroke" value={(element as LineElement).stroke} onChange={handleInputChange} type="color" className="p-1" />
+             <PropertyInput label="Thickness" name="strokeWidth" value={(element as LineElement).strokeWidth} onChange={handleInputChange} type="number" min={1} />
+          </div>
+        )}
+
         {element.type === 'image' && (
             <div className="space-y-2">
               <Label htmlFor="image-upload">Image Source</Label>
@@ -171,4 +183,3 @@ export function PropertiesPanel({ element, updateElement, deleteElement, bringTo
     </aside>
   );
 }
-

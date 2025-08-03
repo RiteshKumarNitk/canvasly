@@ -1,5 +1,5 @@
 
-export type ElementType = 'text' | 'rect' | 'circle' | 'image' | 'triangle' | 'star';
+export type ElementType = 'text' | 'rect' | 'circle' | 'image' | 'triangle' | 'star' | 'line' | 'pentagon';
 export type ShadowType = 'none' | 'sm' | 'md' | 'lg' | 'xl';
 export type TextAlign = 'left' | 'center' | 'right';
 export type FontFamily = 'Roboto' | 'Open Sans' | 'Lobster' | 'Playfair Display' | 'Pacifico' | 'Merriweather';
@@ -44,6 +44,17 @@ export interface StarElement extends BaseElement {
     backgroundColor: string;
 }
 
+export interface PentagonElement extends BaseElement {
+    type: 'pentagon';
+    backgroundColor: string;
+}
+
+export interface LineElement extends BaseElement {
+    type: 'line';
+    stroke: string;
+    strokeWidth: number;
+}
+
 export interface CircleElement extends BaseElement {
   type: 'circle';
   backgroundColor: string;
@@ -55,7 +66,7 @@ export interface ImageElement extends BaseElement {
   'data-ai-hint': string;
 }
 
-export type CanvasElement = TextElement | RectElement | CircleElement | ImageElement | TriangleElement | StarElement;
+export type CanvasElement = TextElement | RectElement | CircleElement | ImageElement | TriangleElement | StarElement | LineElement | PentagonElement;
 
 export interface Design {
   id: string;

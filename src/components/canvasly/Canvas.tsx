@@ -2,7 +2,7 @@
 "use client";
 
 import { useRef, useState, forwardRef } from 'react';
-import type { CanvasElement } from '@/lib/types';
+import type { CanvasElement, LineElement } from '@/lib/types';
 import Image from 'next/image';
 
 interface CanvasProps {
@@ -46,6 +46,11 @@ function renderElementContent(el: CanvasElement) {
         return <div style={{ ...commonStyle, clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)' }} />;
     case 'star':
         return <div style={{ ...commonStyle, clipPath: 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)' }} />;
+    case 'pentagon':
+        return <div style={{ ...commonStyle, clipPath: 'polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%)' }} />;
+    case 'line':
+        const lineEl = el as LineElement;
+        return <div style={{ ...commonStyle, backgroundColor: lineEl.stroke, height: `${lineEl.strokeWidth}px` }} />;
     case 'image':
       return (
         <Image
@@ -122,8 +127,9 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
               top: `${el.y}px`,
               left: `${el.x}px`,
               width: `${el.width}px`,
-              height: `${el.height}px`,
+              height: el.type === 'line' ? `${(el as LineElement).strokeWidth}px` : `${el.height}px`,
               transform: `rotate(${el.rotation}deg)`,
+              transformOrigin: 'center center',
               zIndex: el.zIndex,
             }}
           >

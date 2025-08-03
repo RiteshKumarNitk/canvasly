@@ -12,11 +12,14 @@ import { LoadDesignDialog } from '@/components/canvasly/LoadDesignDialog';
 import { doc, setDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import html2canvas from 'html2canvas';
-import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/components/ui/sidebar';
+import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, useSidebar } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
-import { Download, Undo, Redo, Save, FolderOpen, RotateCw, Type, RectangleHorizontal, Circle, Triangle, Star, Image as ImageIcon, Sparkles, Plus, Trash2 } from 'lucide-react';
+import { Download, Undo, Redo, Save, FolderOpen, RotateCw, Type, RectangleHorizontal, Circle, Triangle, Star, Image as ImageIcon, Sparkles, Plus, Trash2, Pencil, GripVertical, Minus, ArrowRight, Pentagon, Table } from 'lucide-react';
 import { Canvas } from '@/components/canvasly/Canvas';
 import { PropertiesPanel } from '@/components/canvasly/PropertiesPanel';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 
 type DesignState = {
   id: string | null;
@@ -32,25 +35,16 @@ const A4_DIMENSIONS = {
   landscape: { width: 1123, height: 794 },
 }
 
-const initialElements: CanvasElement[] = [
-    // Top and bottom decorative borders
-    { id: 'border-top-1', type: 'rect', x: 40, y: 40, width: 714, height: 2, backgroundColor: '#000000', rotation: 0, zIndex: 0, borderWidth: 0, borderColor: '#000000', shadow: 'none' },
-    { id: 'border-top-2', type: 'rect', x: 40, y: 45, width: 714, height: 1, backgroundColor: '#aaaaaa', rotation: 0, zIndex: 0, borderWidth: 0, borderColor: '#000000', shadow: 'none' },
-    { id: 'border-bottom-1', type: 'rect', x: 40, y: 1073, width: 714, height: 2, backgroundColor: '#000000', rotation: 0, zIndex: 0, borderWidth: 0, borderColor: '#000000', shadow: 'none' },
-    { id: 'border-bottom-2', type: 'rect', x: 40, y: 1068, width: 714, height: 1, backgroundColor: '#aaaaaa', rotation: 0, zIndex: 0, borderWidth: 0, borderColor: '#000000', shadow: 'none' },
-    
-    // Table-like structure
-    { id: 'table-outline', type: 'rect', x: 222, y: 461, width: 350, height: 200, backgroundColor: 'transparent', rotation: 0, zIndex: 1, borderWidth: 2, borderColor: '#000000', shadow: 'none' },
-    // horizontal lines
-    { id: 'hline-1', type: 'rect', x: 222, y: 511, width: 350, height: 1, backgroundColor: '#aaaaaa', rotation: 0, zIndex: 1, borderWidth: 0, borderColor: '#000000', shadow: 'none' },
-    { id: 'hline-2', type: 'rect', x: 222, y: 561, width: 350, height: 1, backgroundColor: '#aaaaaa', rotation: 0, zIndex: 1, borderWidth: 0, borderColor: '#000000', shadow: 'none' },
-    { id: 'hline-3', type: 'rect', x: 222, y: 611, width: 350, height: 1, backgroundColor: '#aaaaaa', rotation: 0, zIndex: 1, borderWidth: 0, borderColor: '#000000', shadow: 'none' },
-    // vertical lines
-    { id: 'vline-1', type: 'rect', x: 309.5, y: 461, width: 1, height: 200, backgroundColor: '#aaaaaa', rotation: 0, zIndex: 1, borderWidth: 0, borderColor: '#000000', shadow: 'none' },
-    { id: 'vline-2', type: 'rect', x: 397, y: 461, width: 1, height: 200, backgroundColor: '#aaaaaa', rotation: 0, zIndex: 1, borderWidth: 0, borderColor: '#000000', shadow: 'none' },
-    { id: 'vline-3', type: 'rect', x: 484.5, y: 461, width: 1, height: 200, backgroundColor: '#aaaaaa', rotation: 0, zIndex: 1, borderWidth: 0, borderColor: '#000000', shadow: 'none' },
-];
+const initialElements: CanvasElement[] = [];
 
+const SidebarToggleButton = () => {
+    const { toggleSidebar, state } = useSidebar();
+    return (
+        <Button variant="ghost" size="icon" onClick={toggleSidebar} className="h-8 w-8">
+            <GripVertical />
+        </Button>
+    )
+}
 
 export default function Home() {
   const [history, setHistory] = useState<DesignState[]>([]);
@@ -60,6 +54,7 @@ export default function Home() {
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [isLoadDialogOpen, setIsLoadDialogOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [activeTool, setActiveTool] = useState<'elements' | 'tools'>('elements');
   const { toast } = useToast();
   const canvasRef = useRef<HTMLDivElement>(null);
 
@@ -185,7 +180,9 @@ export default function Home() {
       ...(type === 'circle' && { backgroundColor: '#4285F4', borderWidth: 0, borderColor: '#000000', shadow: 'none' }),
       ...(type === 'triangle' && { backgroundColor: '#FBBC05', borderWidth: 0, borderColor: '#000000', shadow: 'none' }),
       ...(type === 'star' && { backgroundColor: '#EA4335', borderWidth: 0, borderColor: '#000000', shadow: 'none' }),
+      ...(type === 'pentagon' && { backgroundColor: '#4285F4', borderWidth: 0, borderColor: '#000000', shadow: 'none' }),
       ...(type === 'image' && { src: 'https://placehold.co/100x100.png', 'data-ai-hint': 'abstract', borderWidth: 0, borderColor: '#000000', shadow: 'none' }),
+      ...(type === 'line' && { height: 2, stroke: '#000000', strokeWidth: 2, borderWidth: 0, borderColor: '#000000', shadow: 'none' }),
     } as CanvasElement;
     setElements(prev => [...prev, newElement]);
     setSelectedElementId(newElement.id);
@@ -288,41 +285,93 @@ export default function Home() {
     <>
       <SidebarProvider>
         <div className="flex h-screen w-full bg-background font-body text-foreground">
+          <div className="flex-col border-r bg-card hidden md:flex">
+             <SidebarMenu className="p-2">
+                 <SidebarMenuItem>
+                     <SidebarMenuButton onClick={() => setActiveTool('elements')} tooltip="Elements" isActive={activeTool === 'elements'}><RectangleHorizontal/></SidebarMenuButton>
+                 </SidebarMenuItem>
+                 <SidebarMenuItem>
+                     <SidebarMenuButton onClick={() => setActiveTool('tools')} tooltip="Tools" isActive={activeTool === 'tools'}><Pencil/></SidebarMenuButton>
+                 </SidebarMenuItem>
+             </SidebarMenu>
+          </div>
           <Sidebar collapsible="icon" className="shadow-lg">
             <SidebarHeader>
-                <h1 className="text-xl font-headline font-semibold text-primary px-2 group-data-[collapsible=icon]:hidden">Canvasly</h1>
+                <h1 className="text-xl font-headline font-semibold text-primary px-2 group-data-[collapsible=icon]:hidden">{activeTool === 'elements' ? 'Elements' : 'Tools'}</h1>
             </SidebarHeader>
             <SidebarContent>
-                <SidebarMenu>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton onClick={() => addElement('text')} tooltip="Add Text"><Type/><span>Text</span></SidebarMenuButton>
-                    </SidebarMenuItem>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton onClick={() => addElement('rect')} tooltip="Add Rectangle"><RectangleHorizontal/><span>Rectangle</span></SidebarMenuButton>
-                    </SidebarMenuItem>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton onClick={() => addElement('circle')} tooltip="Add Circle"><Circle/><span>Circle</span></SidebarMenuButton>
-                    </SidebarMenuItem>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton onClick={() => addElement('triangle')} tooltip="Add Triangle"><Triangle/><span>Triangle</span></SidebarMenuButton>
-                    </SidebarMenuItem>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton onClick={() => addElement('star')} tooltip="Add Star"><Star/><span>Star</span></SidebarMenuButton>
-                    </SidebarMenuItem>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton onClick={() => addElement('image')} tooltip="Add Image"><ImageIcon/><span>Image</span></SidebarMenuButton>
-                    </SidebarMenuItem>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton onClick={() => openAiDialog()} className="text-purple-500 hover:text-purple-500" tooltip="Generate with AI"><Sparkles/><span>AI Generate</span></SidebarMenuButton>
-                    </SidebarMenuItem>
-                </SidebarMenu>
+                {activeTool === 'elements' && (
+                    <SidebarMenu>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton onClick={() => addElement('text')} tooltip="Add Text"><Type/><span>Text</span></SidebarMenuButton>
+                        </SidebarMenuItem>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton onClick={() => addElement('rect')} tooltip="Add Rectangle"><RectangleHorizontal/><span>Rectangle</span></SidebarMenuButton>
+                        </SidebarMenuItem>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton onClick={() => addElement('circle')} tooltip="Add Circle"><Circle/><span>Circle</span></SidebarMenuButton>
+                        </SidebarMenuItem>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton onClick={() => addElement('triangle')} tooltip="Add Triangle"><Triangle/><span>Triangle</span></SidebarMenuButton>
+                        </SidebarMenuItem>
+                         <SidebarMenuItem>
+                            <SidebarMenuButton onClick={() => addElement('star')} tooltip="Add Star"><Star/><span>Star</span></SidebarMenuButton>
+                        </SidebarMenuItem>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton onClick={() => addElement('pentagon')} tooltip="Add Pentagon"><Pentagon/><span>Pentagon</span></SidebarMenuButton>
+                        </SidebarMenuItem>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton onClick={() => addElement('image')} tooltip="Add Image"><ImageIcon/><span>Image</span></SidebarMenuButton>
+                        </SidebarMenuItem>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton onClick={() => openAiDialog()} className="text-purple-500 hover:text-purple-500" tooltip="Generate with AI"><Sparkles/><span>AI Generate</span></SidebarMenuButton>
+                        </SidebarMenuItem>
+                    </SidebarMenu>
+                )}
+                 {activeTool === 'tools' && (
+                    <SidebarMenu>
+                         <SidebarMenuItem>
+                            <SidebarMenuButton onClick={() => addElement('line')} tooltip="Add Line"><Minus/><span>Line</span></SidebarMenuButton>
+                        </SidebarMenuItem>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton onClick={() => {}} tooltip="Add Arrow"><ArrowRight/><span>Arrow</span></SidebarMenuButton>
+                        </SidebarMenuItem>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton onClick={() => {}} tooltip="Pen Tool"><Pencil/><span>Pen</span></SidebarMenuButton>
+                        </SidebarMenuItem>
+                         <Popover>
+                            <PopoverTrigger asChild>
+                                <SidebarMenuItem>
+                                    <SidebarMenuButton tooltip="Add Table"><Table/><span>Table</span></SidebarMenuButton>
+                                </SidebarMenuItem>
+                            </PopoverTrigger>
+                            <PopoverContent>
+                                <div className="grid gap-4">
+                                    <h4 className="font-medium leading-none">Table Generator</h4>
+                                    <p className="text-sm text-muted-foreground">
+                                        Set the number of rows and columns for your table.
+                                    </p>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="rows">Rows</Label>
+                                        <Input id="rows" type="number" defaultValue="3" />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="cols">Columns</Label>
+                                        <Input id="cols" type="number" defaultValue="3" />
+                                    </div>
+                                    <Button>Create Table</Button>
+                                </div>
+                            </PopoverContent>
+                        </Popover>
+                    </SidebarMenu>
+                )}
             </SidebarContent>
           </Sidebar>
           
           <div className="flex flex-col flex-1">
             <header className="flex items-center justify-between p-2 border-b border-border bg-card shadow-sm z-20">
                 <div className="flex items-center gap-2">
-                    <SidebarTrigger />
+                    <SidebarToggleButton />
                     <h2 className="font-semibold">{currentDesign.name}</h2>
                 </div>
                  <div className="flex items-center gap-2">
@@ -391,5 +440,3 @@ export default function Home() {
     </>
   );
 }
-
-    
