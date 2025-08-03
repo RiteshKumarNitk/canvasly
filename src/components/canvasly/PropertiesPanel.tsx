@@ -1,7 +1,7 @@
 
 "use client";
 
-import type { CanvasElement, ShadowType, FontFamily, TextAlign, TextElement, LineElement } from '@/lib/types';
+import type { CanvasElement, ShadowType, FontFamily, TextAlign, TextElement, LineElement, DrawingElement, VectorElement } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -105,7 +105,7 @@ export function PropertiesPanel({ element, updateElement, deleteElement, bringTo
           {'backgroundColor' in element && (
              <PropertyInput label="Background" name="backgroundColor" value={element.backgroundColor} onChange={handleInputChange} type="color" className="p-1" />
           )}
-          {element.type !== 'line' && (
+          {element.type !== 'line' && element.type !== 'drawing' && (
               <>
                 <PropertyInput label="Border Width" name="borderWidth" value={element.borderWidth} onChange={handleInputChange} type="number" min={0} />
                 <PropertyInput label="Border Color" name="borderColor" value={element.borderColor} onChange={handleInputChange} type="color" className="p-1" />
@@ -159,11 +159,19 @@ export function PropertiesPanel({ element, updateElement, deleteElement, bringTo
           </div>
         )}
 
-        {element.type === 'line' && (
+        {(element.type === 'line' || element.type === 'drawing') && (
           <div className="space-y-2">
-             <p className="text-sm font-medium text-muted-foreground">Line</p>
-             <PropertyInput label="Stroke" name="stroke" value={(element as LineElement).stroke} onChange={handleInputChange} type="color" className="p-1" />
-             <PropertyInput label="Thickness" name="strokeWidth" value={(element as LineElement).strokeWidth} onChange={handleInputChange} type="number" min={1} />
+             <p className="text-sm font-medium text-muted-foreground capitalize">{element.type}</p>
+             <PropertyInput label="Stroke" name="stroke" value={(element as LineElement | DrawingElement).stroke} onChange={handleInputChange} type="color" className="p-1" />
+             <PropertyInput label="Thickness" name="strokeWidth" value={(element as LineElement | DrawingElement).strokeWidth} onChange={handleInputChange} type="number" min={1} />
+          </div>
+        )}
+
+        {element.type === 'vector' && (
+          <div className="space-y-2">
+             <p className="text-sm font-medium text-muted-foreground capitalize">Vector</p>
+             <PropertyInput label="Color" name="color" value={(element as VectorElement).color} onChange={handleInputChange} type="color" className="p-1" />
+             <Textarea name="svg" value={(element as VectorElement).svg} onChange={handleInputChange} rows={4} placeholder="Paste SVG code here" />
           </div>
         )}
 

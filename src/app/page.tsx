@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import type { CanvasElement, ElementType, Design, Page, PageOrientation } from '@/lib/types';
+import type { CanvasElement, ElementType, Design, Page, PageOrientation, DrawingElement } from '@/lib/types';
 import { useHotkeys } from '@/hooks/use-hotkeys';
 import { useToast } from '@/hooks/use-toast';
 import { AiImageDialog } from '@/components/canvasly/AiImageDialog';
@@ -14,13 +14,14 @@ import { db } from "@/lib/firebase";
 import html2canvas from 'html2canvas';
 import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, useSidebar } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
-import { Download, Undo, Redo, Save, FolderOpen, RotateCw, Type, RectangleHorizontal, Circle, Triangle, Star, Image as ImageIcon, Sparkles, Plus, Trash2, Pencil, GripVertical, Minus, ArrowRight, Pentagon, Table, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, FileText } from 'lucide-react';
+import { Download, Undo, Redo, Save, FolderOpen, RotateCw, Type, RectangleHorizontal, Circle, Triangle, Star, Image as ImageIcon, Sparkles, Plus, Trash2, Pencil, GripVertical, Minus, ArrowRight, Pentagon, Table, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, FileText, Brush, Shapes } from 'lucide-react';
 import { Canvas } from '@/components/canvasly/Canvas';
 import { PropertiesPanel } from '@/components/canvasly/PropertiesPanel';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { SlidersHorizontal } from 'lucide-react';
 
 type PageSize = 'A4' | 'A3' | 'Letter';
 
@@ -72,6 +73,9 @@ export default function Home() {
   const [zoom, setZoom] = useState(1);
   const { toast } = useToast();
   const canvasRef = useRef<HTMLDivElement>(null);
+  const [isDrawing, setIsDrawing] = useState(false);
+  const [penColor, setPenColor] = useState('#000000');
+  const [penWidth, setPenWidth] = useState(4);
 
 
   const currentDesign = useMemo(() => {
@@ -88,6 +92,11 @@ export default function Home() {
 
   const updateHistory = useCallback((newDesignState: DesignState) => {
     const newHistory = history.slice(0, historyIndex + 1);
+    // Filter out dummy drawing elements before saving to history
+    newDesignState.elements = newDesignState.elements.filter(el => {
+        if (el.type === 'drawing' && el.x === -1000) return false;
+        return true;
+    });
     newHistory.push(newDesignState);
     setHistory(newHistory);
     setHistoryIndex(newHistory.length - 1);
@@ -152,27 +161,32 @@ export default function Home() {
   }, [selectedElementId, deleteElement]);
 
   const handleExport = useCallback((format: 'png' | 'jpeg') => {
-    if (canvasRef.current) {
-      const { id: toastId, update } = toast({
-        title: "Exporting Design",
-        description: "Preparing your design for download...",
-      });
-      html2canvas(canvasRef.current, {
-        useCORS: true,
-        scale: 2, 
-        backgroundColor: '#ffffff',
-        logging: false
-      }).then(canvas => {
-        const link = document.createElement('a');
-        link.download = `${currentDesign.name.replace(/\s+/g, '-') || 'design'}.${format}`;
-        link.href = canvas.toDataURL(`image/${format}`, 1.0);
-        link.click();
-        update({ id: toastId, title: "Export Successful!", description: "Your design has been downloaded." });
-      }).catch(err => {
-        console.error("Export failed", err);
-        update({ id: toastId, variant: "destructive", title: "Export Failed", description: "Could not export your design." });
-      });
-    }
+    setSelectedElementId(null);
+
+    // Use a short timeout to allow the UI to update (deselect element) before capturing
+    setTimeout(() => {
+        if (canvasRef.current) {
+          const { id: toastId, update } = toast({
+            title: "Exporting Design",
+            description: "Preparing your design for download...",
+          });
+          html2canvas(canvasRef.current, {
+            useCORS: true,
+            scale: 2, 
+            backgroundColor: '#ffffff',
+            logging: false
+          }).then(canvas => {
+            const link = document.createElement('a');
+            link.download = `${currentDesign.name.replace(/\s+/g, '-') || 'design'}.${format}`;
+            link.href = canvas.toDataURL(`image/${format}`, 1.0);
+            link.click();
+            update({ id: toastId, title: "Export Successful!", description: "Your design has been downloaded." });
+          }).catch(err => {
+            console.error("Export failed", err);
+            update({ id: toastId, variant: "destructive", title: "Export Failed", description: "Could not export your design." });
+          });
+        }
+    }, 100);
   }, [currentDesign?.name, toast]);
   
   const copySelectedElement = useCallback(() => {
@@ -209,6 +223,8 @@ export default function Home() {
     ['mod+v', pasteElement],
     ['mod+=', (e) => {e.preventDefault(); setZoom(z => Math.min(z + 0.1, 2))}],
     ['mod+-', (e) => {e.preventDefault(); setZoom(z => Math.max(z - 0.1, 0.2))}],
+    ['p', () => setIsDrawing(d => !d)],
+    ['v', () => setIsDrawing(false)],
   ]);
 
   const addElement = useCallback((type: ElementType, props: Partial<CanvasElement> = {}) => {
@@ -262,6 +278,16 @@ export default function Home() {
         case 'line':
             newElement = { ...newElement, type: 'line', height: 2, stroke: '#000000', strokeWidth: 2 };
             break;
+        case 'vector':
+            newElement = { 
+                ...newElement, 
+                type: 'vector', 
+                width: 50,
+                height: 50,
+                color: '#000000',
+                svg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-gem"><path d="M6 3h12l4 6-10 13L2 9z"/><path d="M12 22V9"/><path d="m3.5 8.5 17 0"/><path d="M2 9h20"/></svg>' 
+            };
+            break;
     }
     
     setElements(prev => [...prev, newElement as CanvasElement]);
@@ -269,7 +295,19 @@ export default function Home() {
   }, [currentDesign?.width, currentDesign?.height, currentDesign?.elements, setElements]);
 
   const updateElement = useCallback((id: string, newProps: Partial<CanvasElement>) => {
-    setElements(prev => prev.map(el => (el.id === id ? { ...el, ...newProps } : el)));
+    if (newProps.x === -1000) { // Special case to delete drawing
+        setElements(prev => prev.filter(el => el.id !== id));
+        return;
+    }
+    setElements(prev => {
+        const index = prev.findIndex(el => el.id === id);
+        if (index === -1) {
+            // Element not found, create it
+            return [...prev, {id, ...newProps} as CanvasElement];
+        }
+        // Element found, update it
+        return prev.map(el => (el.id === id ? { ...el, ...newProps } : el));
+    });
   }, [setElements]);
   
   const bringToFront = useCallback((id: string) => {
@@ -285,7 +323,6 @@ export default function Home() {
       const targetZ = minZ - 1;
       const zIndices = new Set(prev.map(el => el.zIndex));
 
-      // If the target zIndex is already taken, we need to shift others.
       if (zIndices.has(targetZ)) {
         return prev.map(el => {
           if (el.id === id) return { ...el, zIndex: targetZ };
@@ -324,7 +361,6 @@ export default function Home() {
   const handleSaveDesign = async (name: string) => {
     setIsSaving(true);
     const id = currentDesign.id || crypto.randomUUID();
-    // This is a bit of a hack to make the linter happy, since we removed pages
     const page: Page = {
         id: crypto.randomUUID(),
         elements: currentDesign.elements,
@@ -367,7 +403,6 @@ export default function Home() {
       width: design.width || PAGE_DIMENSIONS.A4.width,
       height: design.height || PAGE_DIMENSIONS.A4.height,
     };
-    // Replace history with the loaded design
     setHistory([newDesignState]);
     setHistoryIndex(0);
     setSelectedElementId(null);
@@ -438,6 +473,9 @@ export default function Home() {
                             <SidebarMenuButton onClick={() => addElement('image')} tooltip="Add Image"><ImageIcon/><span>Image</span></SidebarMenuButton>
                         </SidebarMenuItem>
                         <SidebarMenuItem>
+                            <SidebarMenuButton onClick={() => addElement('vector')} tooltip="Add Vector Graphic"><Shapes/><span>Vector</span></SidebarMenuButton>
+                        </SidebarMenuItem>
+                        <SidebarMenuItem>
                             <SidebarMenuButton onClick={() => openAiDialog()} className="text-purple-500 hover:text-purple-500" tooltip="Generate with AI"><Sparkles/><span>AI Generate</span></SidebarMenuButton>
                         </SidebarMenuItem>
                     </SidebarMenu>
@@ -447,12 +485,32 @@ export default function Home() {
                          <SidebarMenuItem>
                             <SidebarMenuButton onClick={() => addElement('line')} tooltip="Add Line"><Minus/><span>Line</span></SidebarMenuButton>
                         </SidebarMenuItem>
-                        <SidebarMenuItem>
-                            <SidebarMenuButton onClick={() => {}} tooltip="Add Arrow"><ArrowRight/><span>Arrow</span></SidebarMenuButton>
-                        </SidebarMenuItem>
-                        <SidebarMenuItem>
-                            <SidebarMenuButton onClick={() => {}} tooltip="Pen Tool"><Pencil/><span>Pen</span></SidebarMenuButton>
-                        </SidebarMenuItem>
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <SidebarMenuItem>
+                                    <SidebarMenuButton tooltip="Pen Tool (P)" isActive={isDrawing}><Brush/><span>Pen</span></SidebarMenuButton>
+                                </SidebarMenuItem>
+                            </PopoverTrigger>
+                            <PopoverContent>
+                                <div className="grid gap-4">
+                                    <h4 className="font-medium leading-none">Pen Tool</h4>
+                                    <p className="text-sm text-muted-foreground">
+                                        Click to activate, or press 'P'. Click again or press 'V' to deactivate.
+                                    </p>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="pen-color">Color</Label>
+                                        <Input id="pen-color" type="color" value={penColor} onChange={(e) => setPenColor(e.target.value)} className="p-1"/>
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="pen-width">Width ({penWidth}px)</Label>
+                                        <Input id="pen-width" type="range" min="1" max="50" value={penWidth} onChange={(e) => setPenWidth(Number(e.target.value))} />
+                                    </div>
+                                    <Button onClick={() => setIsDrawing(!isDrawing)} variant={isDrawing ? 'secondary' : 'default'}>
+                                        {isDrawing ? 'Deactivate Pen' : 'Activate Pen'}
+                                    </Button>
+                                </div>
+                            </PopoverContent>
+                        </Popover>
                          <Popover>
                             <PopoverTrigger asChild>
                                 <SidebarMenuItem>
@@ -543,6 +601,9 @@ export default function Home() {
                         setSelectedElementId={setSelectedElementId}
                         updateElement={updateElement}
                         zoom={zoom}
+                        isDrawing={isDrawing}
+                        penColor={penColor}
+                        penWidth={penWidth}
                     />
                 </div>
             </main>
@@ -581,5 +642,3 @@ export default function Home() {
     </>
   );
 }
-
-    

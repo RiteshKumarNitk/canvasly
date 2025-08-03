@@ -1,5 +1,5 @@
 
-export type ElementType = 'text' | 'rect' | 'circle' | 'image' | 'triangle' | 'star' | 'line' | 'pentagon';
+export type ElementType = 'text' | 'rect' | 'circle' | 'image' | 'triangle' | 'star' | 'line' | 'pentagon' | 'drawing' | 'vector';
 export type ShadowType = 'none' | 'sm' | 'md' | 'lg' | 'xl';
 export type TextAlign = 'left' | 'center' | 'right';
 export type FontFamily = 'Roboto' | 'Open Sans' | 'Lobster' | 'Playfair Display' | 'Pacifico' | 'Merriweather';
@@ -67,7 +67,21 @@ export interface ImageElement extends BaseElement {
   'data-ai-hint': string;
 }
 
-export type CanvasElement = TextElement | RectElement | CircleElement | ImageElement | TriangleElement | StarElement | LineElement | PentagonElement;
+export interface DrawingElement extends BaseElement {
+  type: 'drawing';
+  points: { x: number; y: number }[];
+  stroke: string;
+  strokeWidth: number;
+}
+
+export interface VectorElement extends BaseElement {
+  type: 'vector';
+  svg: string; // SVG content as a string
+  color: string;
+}
+
+
+export type CanvasElement = TextElement | RectElement | CircleElement | ImageElement | TriangleElement | StarElement | LineElement | PentagonElement | DrawingElement | VectorElement;
 
 export interface Page {
     id: string;
