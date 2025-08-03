@@ -112,8 +112,15 @@ function renderElementContent(el: CanvasElement) {
       );
       return <path d={pathData} style={{ stroke: drawingEl.stroke, fill: drawingEl.stroke, strokeWidth: 0, pointerEvents: 'none' }} />;
     case 'vector':
-      const vectorEl = el as VectorElement;
-      return <div style={{...commonStyle, border: 'none', color: vectorEl.color, fill: 'currentColor' }} dangerouslySetInnerHTML={{ __html: vectorEl.svg }} />;
+        const vectorEl = el as VectorElement;
+        const processedSvg = vectorEl.svg
+            .replace(/width="[^"]*"/, 'width="100%"')
+            .replace(/height="[^"]*"/, 'height="100%"');
+
+        return <div 
+            style={{ ...commonStyle, border: 'none', color: vectorEl.color, fill: 'currentColor' }} 
+            dangerouslySetInnerHTML={{ __html: processedSvg }} 
+        />;
     default:
       return null;
   }
