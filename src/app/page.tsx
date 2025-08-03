@@ -172,14 +172,20 @@ export default function Home() {
       });
     }
   }, [currentDesign.name, currentPageIndex, toast]);
+
+  const deleteSelectedElement = useCallback(() => {
+    if (selectedElementId) {
+      deleteElement(selectedElementId);
+    }
+  }, [selectedElementId]);
   
   useHotkeys([
     ['mod+z', undo],
     ['mod+shift+z', redo],
     ['mod+s', (e) => { e.preventDefault(); setIsSaveDialogOpen(true); }],
     ['mod+o', (e) => { e.preventDefault(); setIsLoadDialogOpen(true); }],
-    ['Backspace', () => { if(selectedElementId) deleteElement(selectedElementId) }],
-    ['Delete', () => { if(selectedElementId) deleteElement(selectedElementId) }],
+    ['Backspace', deleteSelectedElement],
+    ['Delete', deleteSelectedElement],
     ['mod+=', (e) => {e.preventDefault(); setZoom(z => Math.min(z + 0.1, 2))}],
     ['mod+-', (e) => {e.preventDefault(); setZoom(z => Math.max(z - 0.1, 0.2))}],
   ]);
@@ -443,6 +449,7 @@ export default function Home() {
             <main 
                 className="flex-1 relative bg-gray-200 dark:bg-gray-800 overflow-auto p-4 flex items-start justify-center"
                 onWheel={handleWheelZoom}
+                style={{ userSelect: 'none' }}
             >
                 <div className="flex flex-col items-center gap-4">
                     <Canvas

@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useRef, useState, forwardRef } from 'react';
+import { useRef, useState, forwardRef, useCallback } from 'react';
 import type { CanvasElement, LineElement } from '@/lib/types';
 import Image from 'next/image';
 
@@ -68,6 +68,14 @@ function renderElementContent(el: CanvasElement) {
   }
 }
 
+const ResizeHandle = ({ onMouseDown }: { onMouseDown: (e: React.MouseEvent) => void }) => (
+    <div
+      className="absolute bg-white border-2 border-primary rounded-full w-3 h-3 -m-1.5"
+      onMouseDown={onMouseDown}
+      style={{ cursor: 'nwse-resize' }}
+    />
+);
+
 export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
   width,
   height,
@@ -77,34 +85,74 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
   updateElement,
   zoom
 }, ref) => {
-  const [dragStart, setDragStart] = useState<{ startX: number; startY: number; elX: number; elY: number; } | null>(null);
+  const [action, setAction] = useState<{
+      type: 'move' | 'resize';
+      startX: number;
+      startY: number;
+      elX: number;
+      elY: number;
+      elW: number;
+      elH: number;
+  } | null>(null);
   const a4SheetRef = useRef<HTMLDivElement>(null);
 
-  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>, el: CanvasElement) => {
+  const getMousePos = useCallback((e: React.MouseEvent) => {
+    const rect = a4SheetRef.current!.getBoundingClientRect();
+    return {
+      x: (e.clientX - rect.left) / zoom,
+      y: (e.clientY - rect.top) / zoom,
+    };
+  }, [zoom]);
+
+
+  const handleMouseDown = (e: React.MouseEvent, el: CanvasElement) => {
     e.stopPropagation();
     setSelectedElementId(el.id);
-    
-    if (a4SheetRef.current) {
-        const rect = a4SheetRef.current.getBoundingClientRect();
-        setDragStart({
-            startX: e.clientX,
-            startY: e.clientY,
-            elX: el.x,
-            elY: el.y,
-        });
-    }
+    const mousePos = getMousePos(e);
+    setAction({
+      type: 'move',
+      startX: mousePos.x,
+      startY: mousePos.y,
+      elX: el.x,
+      elY: el.y,
+      elW: el.width,
+      elH: el.height,
+    });
   };
+  
+  const handleResizeHandleMouseDown = (e: React.MouseEvent, el: CanvasElement) => {
+      e.stopPropagation();
+      setSelectedElementId(el.id);
+      const mousePos = getMousePos(e);
+      setAction({
+          type: 'resize',
+          startX: mousePos.x,
+          startY: mousePos.y,
+          elX: el.x,
+          elY: el.y,
+          elW: el.width,
+          elH: el.height,
+      });
+  }
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (dragStart && selectedElementId) {
-      const dx = (e.clientX - dragStart.startX) / zoom;
-      const dy = (e.clientY - dragStart.startY) / zoom;
-      updateElement(selectedElementId, { x: dragStart.elX + dx, y: dragStart.elY + dy });
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!action || !selectedElementId) return;
+
+    const mousePos = getMousePos(e);
+    const dx = mousePos.x - action.startX;
+    const dy = mousePos.y - action.startY;
+
+    if (action.type === 'move') {
+      updateElement(selectedElementId, { x: action.elX + dx, y: action.elY + dy });
+    } else if (action.type === 'resize') {
+        const newWidth = Math.max(20, action.elW + dx);
+        const newHeight = Math.max(20, action.elH + dy);
+        updateElement(selectedElementId, { width: newWidth, height: newHeight });
     }
   };
 
   const handleMouseUp = () => {
-    setDragStart(null);
+    setAction(null);
   };
   
   const handleCanvasClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -112,6 +160,8 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
         setSelectedElementId(null);
     }
   };
+  
+  const selectedElement = elements.find(el => el.id === selectedElementId);
 
   return (
     <div
@@ -147,6 +197,18 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
             }}
           >
             {renderElementContent(el)}
+             {selectedElementId === el.id && (
+                <>
+                  {/* Top-left */}
+                  {/* <ResizeHandle onMouseDown={(e) => handleResizeHandleMouseDown(e, el)} /> */}
+                  {/* Top-right */}
+                  {/* <ResizeHandle onMouseDown={(e) => handleResizeHandleMouseDown(e, el)} style={{ left: '100%', cursor: 'nesw-resize' }} /> */}
+                  {/* Bottom-left */}
+                  {/* <ResizeHandle onMouseDown={(e) => handleResizeHandleMouseDown(e, el)} style={{ top: '100%', cursor: 'nesw-resize' }} /> */}
+                  {/* Bottom-right */}
+                  <div className="absolute w-3 h-3 bg-white border-2 border-primary rounded-full -right-1.5 -bottom-1.5 cursor-se-resize" onMouseDown={(e) => handleResizeHandleMouseDown(e,el)}></div>
+                </>
+             )}
           </div>
         ))}
       </div>
