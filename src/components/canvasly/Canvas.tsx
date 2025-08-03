@@ -87,8 +87,8 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
     if (!canvasRect) return;
 
     setDragStart({
-      x: e.clientX, // Use clientX directly
-      y: e.clientY, // Use clientY directly
+      x: e.clientX / zoom - canvasRect.left / zoom, // Use canvas-relative coords
+      y: e.clientY / zoom - canvasRect.top / zoom,  // Use canvas-relative coords
       elX: el.x,
       elY: el.y,
     });
@@ -96,8 +96,14 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (dragStart && selectedElementId) {
-      const dx = (e.clientX - dragStart.x) / zoom; // Adjust for zoom
-      const dy = (e.clientY - dragStart.y) / zoom; // Adjust for zoom
+      const canvasRect = a4SheetRef.current?.getBoundingClientRect();
+      if (!canvasRect) return;
+      
+      const mouseX = e.clientX / zoom - canvasRect.left / zoom;
+      const mouseY = e.clientY / zoom - canvasRect.top / zoom;
+      
+      const dx = mouseX - dragStart.x;
+      const dy = mouseY - dragStart.y;
       updateElement(selectedElementId, { x: dragStart.elX + dx, y: dragStart.elY + dy });
     }
   };
