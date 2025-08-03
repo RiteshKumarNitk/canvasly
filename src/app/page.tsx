@@ -61,7 +61,7 @@ const SidebarToggleButton = () => {
 
 export default function Home() {
   const [history, setHistory] = useState<DesignState[]>([]);
-  const [historyIndex, setHistoryIndex] = useState(0);
+  const [historyIndex, setHistoryIndex] = useState(-1);
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
   const [isAiDialogOpen, setIsAiDialogOpen] = useState(false);
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
@@ -74,7 +74,7 @@ export default function Home() {
 
 
   const currentDesign = useMemo(() => {
-    return history[historyIndex] || createNewDesign();
+    return history[historyIndex];
   }, [history, historyIndex]);
 
   useEffect(() => {
@@ -93,6 +93,7 @@ export default function Home() {
   }, [history, historyIndex]);
 
   const setDesign = (updater: (prev: DesignState) => DesignState) => {
+    if (!currentDesign) return;
     const newDesign = updater(currentDesign);
     updateHistory(newDesign);
   };
@@ -116,7 +117,7 @@ export default function Home() {
       width: newWidth,
       height: newHeight,
     }));
-  }, []);
+  }, [setDesign]);
 
 
   const canUndo = useMemo(() => historyIndex > 0, [historyIndex]);
@@ -158,7 +159,7 @@ export default function Home() {
         update({ id: toastId, variant: "destructive", title: "Export Failed", description: "Could not export your design." });
       });
     }
-  }, [currentDesign.name, toast]);
+  }, [currentDesign?.name, toast]);
 
   const deleteSelectedElement = useCallback(() => {
     if (selectedElementId) {
@@ -211,25 +212,25 @@ export default function Home() {
     } as CanvasElement;
     setElements(prev => [...prev, newElement]);
     setSelectedElementId(newElement.id);
-  }, [currentDesign.width, currentDesign.height, currentDesign.elements]);
+  }, [currentDesign?.width, currentDesign?.height, currentDesign?.elements, setElements]);
 
   const updateElement = useCallback((id: string, newProps: Partial<CanvasElement>) => {
     setElements(prev => prev.map(el => (el.id === id ? { ...el, ...newProps } : el)));
-  }, []);
+  }, [setElements]);
   
   const deleteElement = useCallback((id: string) => {
     setElements(prev => prev.filter(el => el.id !== id));
     if (selectedElementId === id) {
       setSelectedElementId(null);
     }
-  }, [selectedElementId]);
+  }, [selectedElementId, setElements]);
   
   const bringToFront = useCallback((id: string) => {
     setElements(prev => {
       const maxZ = Math.max(-1, ...prev.map(el => el.zIndex));
       return prev.map(el => el.id === id ? {...el, zIndex: maxZ + 1} : el)
     });
-  }, []);
+  }, [setElements]);
 
   const sendToBack = useCallback((id: string) => {
     setElements(prev => {
@@ -248,7 +249,7 @@ export default function Home() {
 
       return prev.map(el => el.id === id ? {...el, zIndex: targetZ} : el)
     });
-  }, []);
+  }, [setElements]);
   
   const handleAiGenerate = async (prompt: string) => {
     setIsAiDialogOpen(false);
@@ -310,7 +311,7 @@ export default function Home() {
 
   const handleLoadDesign = (design: Design) => {
     const firstPage = design.pages?.[0];
-    updateHistory({
+    const newDesignState = {
       id: design.id,
       name: design.name,
       elements: firstPage?.elements || [],
@@ -318,7 +319,10 @@ export default function Home() {
       pageSize: design.pageSize || 'A4',
       width: design.width || PAGE_DIMENSIONS.A4.width,
       height: design.height || PAGE_DIMENSIONS.A4.height,
-    });
+    };
+    // Replace history with the loaded design
+    setHistory([newDesignState]);
+    setHistoryIndex(0);
     setSelectedElementId(null);
     setIsLoadDialogOpen(false);
     toast({ title: "Load Successful!", description: `"${design.name}" has been loaded.` });
@@ -522,3 +526,5 @@ export default function Home() {
     </>
   );
 }
+
+    
