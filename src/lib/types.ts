@@ -68,13 +68,22 @@ export interface ImageElement extends BaseElement {
 
 export type CanvasElement = TextElement | RectElement | CircleElement | ImageElement | TriangleElement | StarElement | LineElement | PentagonElement;
 
+export interface Page {
+    id: string;
+    elements: CanvasElement[];
+    width: number;
+    height: number;
+}
+
 export interface Design {
   id: string;
   name: string;
-  elements: CanvasElement[];
+  pages: Page[];
   orientation: PageOrientation;
   width: number;
   height: number;
   createdAt: string;
   updatedAt: string;
 }
+
+    

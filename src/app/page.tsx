@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import type { CanvasElement, ElementType, Design, PageOrientation } from '@/lib/types';
+import type { CanvasElement, ElementType, Design, Page, PageOrientation } from '@/lib/types';
 import { useHotkeys } from '@/hooks/use-hotkeys';
 import { useToast } from '@/hooks/use-toast';
 import { AiImageDialog } from '@/components/canvasly/AiImageDialog';
@@ -14,7 +14,7 @@ import { db } from "@/lib/firebase";
 import html2canvas from 'html2canvas';
 import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, useSidebar } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
-import { Download, Undo, Redo, Save, FolderOpen, RotateCw, Type, RectangleHorizontal, Circle, Triangle, Star, Image as ImageIcon, Sparkles, Plus, Trash2, Pencil, GripVertical, Minus, ArrowRight, Pentagon, Table } from 'lucide-react';
+import { Download, Undo, Redo, Save, FolderOpen, RotateCw, Type, RectangleHorizontal, Circle, Triangle, Star, Image as ImageIcon, Sparkles, Plus, Trash2, Pencil, GripVertical, Minus, ArrowRight, Pentagon, Table, ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from 'lucide-react';
 import { Canvas } from '@/components/canvasly/Canvas';
 import { PropertiesPanel } from '@/components/canvasly/PropertiesPanel';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -24,7 +24,7 @@ import { Input } from '@/components/ui/input';
 type DesignState = {
   id: string | null;
   name: string;
-  elements: CanvasElement[];
+  pages: Page[];
   orientation: PageOrientation;
   width: number;
   height: number;
@@ -35,10 +35,15 @@ const A4_DIMENSIONS = {
   landscape: { width: 1123, height: 794 },
 }
 
-const initialElements: CanvasElement[] = [];
+const createNewPage = (): Page => ({
+  id: crypto.randomUUID(),
+  elements: [],
+  width: A4_DIMENSIONS.portrait.width,
+  height: A4_DIMENSIONS.portrait.height,
+});
 
 const SidebarToggleButton = () => {
-    const { toggleSidebar, state } = useSidebar();
+    const { toggleSidebar } = useSidebar();
     return (
         <Button variant="ghost" size="icon" onClick={toggleSidebar} className="h-8 w-8">
             <GripVertical />
@@ -55,20 +60,27 @@ export default function Home() {
   const [isLoadDialogOpen, setIsLoadDialogOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [activeTool, setActiveTool] = useState<'elements' | 'tools'>('elements');
+  const [currentPageIndex, setCurrentPageIndex] = useState(0);
+  const [zoom, setZoom] = useState(1);
   const { toast } = useToast();
   const canvasRef = useRef<HTMLDivElement>(null);
 
 
   const currentDesign = useMemo(() => {
-    return history[historyIndex] || { id: null, name: 'Untitled', elements: [], orientation: 'portrait', ...A4_DIMENSIONS.portrait };
+    return history[historyIndex] || { id: null, name: 'Untitled', pages: [createNewPage()], orientation: 'portrait', ...A4_DIMENSIONS.portrait };
   }, [history, historyIndex]);
+
+  const currentPage = useMemo(() => {
+    return currentDesign.pages[currentPageIndex];
+  }, [currentDesign, currentPageIndex]);
+
 
   useEffect(() => {
     if (history.length === 0) {
       const initialDesign: DesignState = {
         id: crypto.randomUUID(),
         name: 'Untitled Design',
-        elements: initialElements,
+        pages: [createNewPage()],
         orientation: 'portrait',
         ...A4_DIMENSIONS.portrait
       };
@@ -90,17 +102,34 @@ export default function Home() {
     updateHistory(newDesign);
   };
   
-  const setElements = (updater: (prev: CanvasElement[]) => CanvasElement[]) => {
-    setDesign(prev => ({ ...prev, elements: updater(prev.elements) }));
+  const setElements = (updater: (prev: CanvasElement[]) => CanvasElement[], pageIndex: number) => {
+    setDesign(prev => {
+        const newPages = [...prev.pages];
+        newPages[pageIndex] = {
+            ...newPages[pageIndex],
+            elements: updater(newPages[pageIndex].elements)
+        };
+        return { ...prev, pages: newPages };
+    });
   };
+
+  const addPage = () => {
+    setDesign(prev => ({
+        ...prev,
+        pages: [...prev.pages, createNewPage()]
+    }));
+    setCurrentPageIndex(currentDesign.pages.length);
+  }
   
   const setPageOrientation = useCallback((orientation: PageOrientation) => {
+    const dimensions = A4_DIMENSIONS[orientation];
     setDesign(prev => ({
       ...prev,
       orientation,
-      ...A4_DIMENSIONS[orientation],
+      ...dimensions,
+      pages: prev.pages.map(p => ({...p, ...dimensions}))
     }));
-  }, [setDesign]);
+  }, []);
 
 
   const canUndo = useMemo(() => historyIndex > 0, [historyIndex]);
@@ -133,7 +162,7 @@ export default function Home() {
         logging: false
       }).then(canvas => {
         const link = document.createElement('a');
-        link.download = `${currentDesign.name.replace(/\s+/g, '-') || 'design'}.png`;
+        link.download = `${currentDesign.name.replace(/\s+/g, '-') || 'design'}-page-${currentPageIndex + 1}.png`;
         link.href = canvas.toDataURL('image/png');
         link.click();
         update({ id: toastId, title: "Export Successful!", description: "Your design has been downloaded." });
@@ -142,7 +171,7 @@ export default function Home() {
         update({ id: toastId, variant: "destructive", title: "Export Failed", description: "Could not export your design." });
       });
     }
-  }, [currentDesign.name, toast]);
+  }, [currentDesign.name, currentPageIndex, toast]);
   
   useHotkeys([
     ['mod+z', undo],
@@ -151,18 +180,20 @@ export default function Home() {
     ['mod+o', (e) => { e.preventDefault(); setIsLoadDialogOpen(true); }],
     ['Backspace', () => { if(selectedElementId) deleteElement(selectedElementId) }],
     ['Delete', () => { if(selectedElementId) deleteElement(selectedElementId) }],
+    ['mod+=', (e) => {e.preventDefault(); setZoom(z => Math.min(z + 0.1, 2))}],
+    ['mod+-', (e) => {e.preventDefault(); setZoom(z => Math.max(z - 0.1, 0.2))}],
   ]);
 
   const addElement = useCallback((type: ElementType, props: Partial<CanvasElement> = {}) => {
     const newElement: CanvasElement = {
       id: crypto.randomUUID(),
       type,
-      x: (currentDesign.width / 2) - 75,
-      y: (currentDesign.height / 2) - 50,
+      x: (currentPage.width / 2) - 75,
+      y: (currentPage.height / 2) - 50,
       width: 100,
       height: 100,
       rotation: 0,
-      zIndex: currentDesign.elements.length,
+      zIndex: currentPage.elements.length,
       ...props,
       ...(type === 'text' && {
         text: 'Hello World',
@@ -184,34 +215,34 @@ export default function Home() {
       ...(type === 'image' && { src: 'https://placehold.co/100x100.png', 'data-ai-hint': 'abstract', borderWidth: 0, borderColor: '#000000', shadow: 'none' }),
       ...(type === 'line' && { height: 2, stroke: '#000000', strokeWidth: 2, borderWidth: 0, borderColor: '#000000', shadow: 'none' }),
     } as CanvasElement;
-    setElements(prev => [...prev, newElement]);
+    setElements(prev => [...prev, newElement], currentPageIndex);
     setSelectedElementId(newElement.id);
-  }, [currentDesign.width, currentDesign.height, currentDesign.elements.length, setElements]);
+  }, [currentPage.width, currentPage.height, currentPage.elements.length, currentPageIndex]);
 
   const updateElement = useCallback((id: string, newProps: Partial<CanvasElement>) => {
-    setElements(prev => prev.map(el => (el.id === id ? { ...el, ...newProps } : el)));
-  }, [setElements]);
+    setElements(prev => prev.map(el => (el.id === id ? { ...el, ...newProps } : el)), currentPageIndex);
+  }, [currentPageIndex]);
   
   const deleteElement = useCallback((id: string) => {
-    setElements(prev => prev.filter(el => el.id !== id));
+    setElements(prev => prev.filter(el => el.id !== id), currentPageIndex);
     if (selectedElementId === id) {
       setSelectedElementId(null);
     }
-  }, [selectedElementId, setElements]);
+  }, [selectedElementId, currentPageIndex]);
   
   const bringToFront = useCallback((id: string) => {
     setElements(prev => {
       const maxZ = Math.max(-1, ...prev.map(el => el.zIndex));
       return prev.map(el => el.id === id ? {...el, zIndex: maxZ + 1} : el)
-    });
-  }, [setElements]);
+    }, currentPageIndex);
+  }, [currentPageIndex]);
 
   const sendToBack = useCallback((id: string) => {
     setElements(prev => {
       const minZ = Math.min(Infinity, ...prev.map(el => el.zIndex));
       return prev.map(el => el.id === id ? {...el, zIndex: minZ - 1} : el)
-    });
-  }, [setElements]);
+    }, currentPageIndex);
+  }, [currentPageIndex]);
   
   const handleAiGenerate = async (prompt: string) => {
     setIsAiDialogOpen(false);
@@ -224,8 +255,8 @@ export default function Home() {
       addElement('image', {
         src: imageUrl,
         'data-ai-hint': prompt.split(' ').slice(0, 2).join(' '),
-        x: (currentDesign.width / 2) - 150,
-        y: (currentDesign.height / 2) - 100,
+        x: (currentPage.width / 2) - 150,
+        y: (currentPage.height / 2) - 100,
         width: 300,
         height: 200,
       });
@@ -242,7 +273,7 @@ export default function Home() {
     const designToSave: Design = {
       id,
       name,
-      elements: currentDesign.elements,
+      pages: currentDesign.pages,
       orientation: currentDesign.orientation,
       width: currentDesign.width,
       height: currentDesign.height,
@@ -267,19 +298,28 @@ export default function Home() {
     updateHistory({
       id: design.id,
       name: design.name,
-      elements: design.elements,
+      pages: design.pages || [createNewPage()],
       orientation: design.orientation || 'portrait',
       width: design.width || A4_DIMENSIONS.portrait.width,
       height: design.height || A4_DIMENSIONS.portrait.height,
     });
+    setCurrentPageIndex(0);
     setSelectedElementId(null);
     setIsLoadDialogOpen(false);
     toast({ title: "Load Successful!", description: `"${design.name}" has been loaded.` });
   };
   
-  const selectedElement = currentDesign.elements.find(el => el.id === selectedElementId) || null;
+  const selectedElement = currentPage?.elements.find(el => el.id === selectedElementId) || null;
 
   const openAiDialog = () => setIsAiDialogOpen(true);
+
+  if (!currentPage) {
+    return (
+        <div className="flex h-screen w-full items-center justify-center bg-background">
+            <p>Loading design...</p>
+        </div>
+    );
+  }
 
   return (
     <>
@@ -375,6 +415,10 @@ export default function Home() {
                     <h2 className="font-semibold">{currentDesign.name}</h2>
                 </div>
                  <div className="flex items-center gap-2">
+                    <Button onClick={() => setZoom(z => Math.max(z - 0.1, 0.2))} variant="ghost" size="icon" className="h-8 w-8"><ZoomOut/></Button>
+                    <span className="text-sm font-medium w-12 text-center">{Math.round(zoom * 100)}%</span>
+                    <Button onClick={() => setZoom(z => Math.min(z + 0.1, 2))} variant="ghost" size="icon" className="h-8 w-8"><ZoomIn/></Button>
+                 
                     <Button onClick={undo} disabled={!canUndo} variant="ghost" size="icon" className="h-8 w-8"><Undo /></Button>
                     <Button onClick={redo} disabled={!canRedo} variant="ghost" size="icon" className="h-8 w-8"><Redo /></Button>
                     <Button onClick={() => setPageOrientation(currentDesign.orientation === 'portrait' ? 'landscape' : 'portrait')} variant="ghost" size="icon" className="h-8 w-8" title={`Switch to ${currentDesign.orientation === 'portrait' ? 'Landscape' : 'Portrait'}`}>
@@ -392,17 +436,23 @@ export default function Home() {
                 <div className="flex flex-col items-center gap-4">
                     <Canvas
                         ref={canvasRef}
-                        width={currentDesign.width}
-                        height={currentDesign.height}
-                        elements={currentDesign.elements}
+                        width={currentPage.width}
+                        height={currentPage.height}
+                        elements={currentPage.elements}
                         selectedElementId={selectedElementId}
                         setSelectedElementId={setSelectedElementId}
                         updateElement={updateElement}
+                        zoom={zoom}
                     />
-                    <Button variant="outline" className="bg-card">
-                        <Plus className="mr-2"/>
-                        Add Page
-                    </Button>
+                     <div className="flex items-center gap-2 bg-card p-1 rounded-lg shadow-md">
+                        <Button variant="ghost" size="icon" onClick={() => setCurrentPageIndex(p => Math.max(0, p - 1))} disabled={currentPageIndex === 0}><ChevronLeft/></Button>
+                        <span className="text-sm font-medium">Page {currentPageIndex + 1} of {currentDesign.pages.length}</span>
+                        <Button variant="ghost" size="icon" onClick={() => setCurrentPageIndex(p => Math.min(currentDesign.pages.length - 1, p + 1))} disabled={currentPageIndex === currentDesign.pages.length - 1}><ChevronRight/></Button>
+                        <Button variant="outline" size="sm" onClick={addPage}>
+                            <Plus className="mr-2 h-4 w-4"/>
+                            Add Page
+                        </Button>
+                    </div>
                 </div>
             </main>
           </div>
@@ -440,3 +490,5 @@ export default function Home() {
     </>
   );
 }
+
+    

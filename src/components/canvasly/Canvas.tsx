@@ -12,6 +12,7 @@ interface CanvasProps {
   selectedElementId: string | null;
   setSelectedElementId: (id: string | null) => void;
   updateElement: (id: string, newProps: Partial<CanvasElement>) => void;
+  zoom: number;
 }
 
 const shadowClasses = {
@@ -74,6 +75,7 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
   selectedElementId,
   setSelectedElementId,
   updateElement,
+  zoom
 }, ref) => {
   const [dragStart, setDragStart] = useState<{ x: number; y: number; elX: number; elY: number } | null>(null);
   const a4SheetRef = useRef<HTMLDivElement>(null);
@@ -81,9 +83,12 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>, el: CanvasElement) => {
     e.stopPropagation();
     setSelectedElementId(el.id);
+    const canvasRect = a4SheetRef.current?.getBoundingClientRect();
+    if (!canvasRect) return;
+
     setDragStart({
-      x: e.clientX,
-      y: e.clientY,
+      x: e.clientX / zoom,
+      y: e.clientY / zoom,
       elX: el.x,
       elY: el.y,
     });
@@ -91,8 +96,8 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (dragStart && selectedElementId) {
-      const dx = e.clientX - dragStart.x;
-      const dy = e.clientY - dragStart.y;
+      const dx = (e.clientX / zoom) - dragStart.x;
+      const dy = (e.clientY / zoom) - dragStart.y;
       updateElement(selectedElementId, { x: dragStart.elX + dx, y: dragStart.elY + dy });
     }
   };
@@ -110,14 +115,21 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
   return (
     <div
       ref={ref}
-      className="a4-canvas bg-white shadow-lg"
-      style={{ width: `${width}px`, height: `${height}px` }}
-      onMouseMove={handleMouseMove}
-      onMouseUp={handleMouseUp}
-      onMouseLeave={handleMouseUp}
-      onClick={handleCanvasClick}
+      className="a4-canvas bg-white shadow-lg origin-top"
+      style={{ 
+          width: `${width}px`, 
+          height: `${height}px`,
+          transform: `scale(${zoom})`,
+       }}
     >
-      <div ref={a4SheetRef} className="w-full h-full relative">
+      <div 
+        ref={a4SheetRef} 
+        className="w-full h-full relative"
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleMouseUp}
+        onClick={handleCanvasClick}
+      >
         {elements.sort((a,b) => a.zIndex - b.zIndex).map(el => (
           <div
             key={el.id}
@@ -142,3 +154,5 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
 });
 
 Canvas.displayName = "Canvas";
+
+    
