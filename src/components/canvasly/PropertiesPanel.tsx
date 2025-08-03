@@ -191,3 +191,5 @@ export function PropertiesPanel({ element, updateElement, deleteElement, bringTo
     </aside>
   );
 }
+
+    

@@ -163,7 +163,7 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
       const newElement: DrawingElement = {
         id: newDrawingId,
         type: 'drawing',
-        x: 0, y: 0, width: 0, height: 0, // These will be calculated later
+        x: -1000, y: -1000, width: 0, height: 0, // Positioned off-screen initially
         rotation: 0,
         zIndex: Math.max(0, ...elements.map(el => el.zIndex)) + 1,
         points: [{ x: mousePos.x, y: mousePos.y }],
@@ -173,6 +173,7 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
         borderColor: '#000000',
         shadow: 'none',
       }
+      // Add a dummy element to start, will be updated in mousemove
       updateElement(newDrawingId, newElement);
       setAction({ type: 'draw', drawingId: newDrawingId, startX: mousePos.x, startY: mousePos.y, elX:0,elY:0,elW:0,elH:0,elRot:0,centerX:0,centerY:0,startAngle:0 });
       return;
@@ -307,8 +308,8 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
           points: currentDrawing.points.map(p => ({ x: p.x - minX, y: p.y - minY }))
         });
       } else if (currentDrawing) {
-        // If it's just a dot, remove it
-         updateElement(action.drawingId, { ...currentDrawing, x: -1000 }); // Hack to trigger a re-render and deletion
+        // If it's just a dot or tiny line, remove it
+         updateElement(action.drawingId, { ...currentDrawing, x: -1000 }); // Hack to trigger deletion
       }
     }
     setAction(null);
@@ -388,3 +389,5 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
 });
 
 Canvas.displayName = "Canvas";
+
+    
