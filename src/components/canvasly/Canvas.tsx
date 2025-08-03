@@ -45,11 +45,11 @@ function renderElementContent(el: CanvasElement) {
     case 'circle':
       return <div style={{ ...commonStyle, borderRadius: '50%' }} />;
     case 'triangle':
-        return <div style={{ ...commonStyle, clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)' }} />;
+        return <div style={{ ...commonStyle, clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)', backgroundColor: el.backgroundColor }} />;
     case 'star':
-        return <div style={{ ...commonStyle, clipPath: 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)' }} />;
+        return <div style={{ ...commonStyle, clipPath: 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)', backgroundColor: el.backgroundColor }} />;
     case 'pentagon':
-        return <div style={{ ...commonStyle, clipPath: 'polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%)' }} />;
+        return <div style={{ ...commonStyle, clipPath: 'polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%)', backgroundColor: el.backgroundColor }} />;
     case 'line':
         const lineEl = el as LineElement;
         return <div style={{ ...commonStyle, backgroundColor: lineEl.stroke, height: `${lineEl.strokeWidth}px` }} />;
@@ -169,12 +169,31 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
     const mousePos = getMousePos(e);
     const dx = mousePos.x - action.startX;
     const dy = mousePos.y - action.startY;
+    
+    const currentElement = elements.find(el => el.id === selectedElementId);
+    if (!currentElement) return;
 
     if (action.type === 'move') {
-      updateElement(selectedElementId, { x: action.elX + dx, y: action.elY + dy });
+      let newX = action.elX + dx;
+      let newY = action.elY + dy;
+      
+      // Boundary checks
+      newX = Math.max(0, Math.min(newX, width - currentElement.width));
+      newY = Math.max(0, Math.min(newY, height - currentElement.height));
+
+      updateElement(selectedElementId, { x: newX, y: newY });
     } else if (action.type === 'resize') {
-        const newWidth = Math.max(20, action.elW + dx);
-        const newHeight = Math.max(20, action.elH + dy);
+        let newWidth = Math.max(20, action.elW + dx);
+        let newHeight = Math.max(20, action.elH + dy);
+
+        // Boundary checks
+        if (currentElement.x + newWidth > width) {
+          newWidth = width - currentElement.x;
+        }
+        if (currentElement.y + newHeight > height) {
+          newHeight = height - currentElement.y;
+        }
+
         updateElement(selectedElementId, { width: newWidth, height: newHeight });
     } else if (action.type === 'rotate') {
         const currentAngle = Math.atan2(mousePos.y - action.centerY, mousePos.x - action.centerX) * (180 / Math.PI);
