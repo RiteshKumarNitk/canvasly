@@ -4,6 +4,7 @@
 import { useRef, useState, forwardRef, useCallback } from 'react';
 import type { CanvasElement, LineElement } from '@/lib/types';
 import Image from 'next/image';
+import { RotateCw } from 'lucide-react';
 
 interface CanvasProps {
   width: number;
@@ -68,14 +69,6 @@ function renderElementContent(el: CanvasElement) {
   }
 }
 
-const ResizeHandle = ({ onMouseDown }: { onMouseDown: (e: React.MouseEvent) => void }) => (
-    <div
-      className="absolute bg-white border-2 border-primary rounded-full w-3 h-3 -m-1.5"
-      onMouseDown={onMouseDown}
-      style={{ cursor: 'nwse-resize' }}
-    />
-);
-
 export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
   width,
   height,
@@ -86,13 +79,17 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
   zoom
 }, ref) => {
   const [action, setAction] = useState<{
-      type: 'move' | 'resize';
+      type: 'move' | 'resize' | 'rotate';
       startX: number;
       startY: number;
       elX: number;
       elY: number;
       elW: number;
       elH: number;
+      elRot: number;
+      centerX: number;
+      centerY: number;
+      startAngle: number;
   } | null>(null);
   const a4SheetRef = useRef<HTMLDivElement>(null);
 
@@ -117,6 +114,10 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
       elY: el.y,
       elW: el.width,
       elH: el.height,
+      elRot: el.rotation,
+      centerX: 0,
+      centerY: 0,
+      startAngle: 0
     });
   };
   
@@ -132,8 +133,35 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
           elY: el.y,
           elW: el.width,
           elH: el.height,
+          elRot: el.rotation,
+          centerX: 0,
+          centerY: 0,
+          startAngle: 0,
       });
   }
+
+  const handleRotateHandleMouseDown = (e: React.MouseEvent, el: CanvasElement) => {
+    e.stopPropagation();
+    setSelectedElementId(el.id);
+    const mousePos = getMousePos(e);
+    const centerX = el.x + el.width / 2;
+    const centerY = el.y + el.height / 2;
+    const startAngle = Math.atan2(mousePos.y - centerY, mousePos.x - centerX) * (180 / Math.PI) - el.rotation;
+
+    setAction({
+        type: 'rotate',
+        startX: mousePos.x,
+        startY: mousePos.y,
+        elX: el.x,
+        elY: el.y,
+        elW: el.width,
+        elH: el.height,
+        elRot: el.rotation,
+        centerX,
+        centerY,
+        startAngle,
+    });
+  };
 
   const handleMouseMove = (e: React.MouseEvent) => {
     if (!action || !selectedElementId) return;
@@ -148,6 +176,10 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
         const newWidth = Math.max(20, action.elW + dx);
         const newHeight = Math.max(20, action.elH + dy);
         updateElement(selectedElementId, { width: newWidth, height: newHeight });
+    } else if (action.type === 'rotate') {
+        const currentAngle = Math.atan2(mousePos.y - action.centerY, mousePos.x - action.centerX) * (180 / Math.PI);
+        const newRotation = currentAngle - action.startAngle;
+        updateElement(selectedElementId, { rotation: newRotation });
     }
   };
 
@@ -199,13 +231,13 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
             {renderElementContent(el)}
              {selectedElementId === el.id && (
                 <>
-                  {/* Top-left */}
-                  {/* <ResizeHandle onMouseDown={(e) => handleResizeHandleMouseDown(e, el)} /> */}
-                  {/* Top-right */}
-                  {/* <ResizeHandle onMouseDown={(e) => handleResizeHandleMouseDown(e, el)} style={{ left: '100%', cursor: 'nesw-resize' }} /> */}
-                  {/* Bottom-left */}
-                  {/* <ResizeHandle onMouseDown={(e) => handleResizeHandleMouseDown(e, el)} style={{ top: '100%', cursor: 'nesw-resize' }} /> */}
-                  {/* Bottom-right */}
+                   <div 
+                    className="absolute -top-8 left-1/2 -translate-x-1/2 p-1 cursor-[grab] bg-white rounded-full shadow-md"
+                    onMouseDown={(e) => handleRotateHandleMouseDown(e, el)}
+                    title="Rotate"
+                    >
+                        <RotateCw className="w-4 h-4 text-primary" />
+                    </div>
                   <div className="absolute w-3 h-3 bg-white border-2 border-primary rounded-full -right-1.5 -bottom-1.5 cursor-se-resize" onMouseDown={(e) => handleResizeHandleMouseDown(e,el)}></div>
                 </>
              )}

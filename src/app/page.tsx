@@ -63,6 +63,7 @@ export default function Home() {
   const [history, setHistory] = useState<DesignState[]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
+  const [copiedElement, setCopiedElement] = useState<CanvasElement | null>(null);
   const [isAiDialogOpen, setIsAiDialogOpen] = useState(false);
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [isLoadDialogOpen, setIsLoadDialogOpen] = useState(false);
@@ -92,18 +93,18 @@ export default function Home() {
     setHistoryIndex(newHistory.length - 1);
   }, [history, historyIndex]);
 
-  const setDesign = (updater: (prev: DesignState) => DesignState) => {
+  const setDesign = useCallback((updater: (prev: DesignState) => DesignState) => {
     if (!currentDesign) return;
     const newDesign = updater(currentDesign);
     updateHistory(newDesign);
-  };
+  }, [currentDesign, updateHistory]);
   
-  const setElements = (updater: (prev: CanvasElement[]) => CanvasElement[]) => {
+  const setElements = useCallback((updater: (prev: CanvasElement[]) => CanvasElement[]) => {
     setDesign(prev => ({
         ...prev,
         elements: updater(prev.elements)
     }));
-  };
+  }, [setDesign]);
   
   const setPageSize = useCallback((pageSize: PageSize, orientation: PageOrientation) => {
     const newDimensions = PAGE_DIMENSIONS[pageSize];
@@ -161,12 +162,42 @@ export default function Home() {
     }
   }, [currentDesign?.name, toast]);
 
+  const deleteElement = useCallback((id: string) => {
+    setElements(prev => prev.filter(el => el.id !== id));
+    if (selectedElementId === id) {
+      setSelectedElementId(null);
+    }
+  }, [selectedElementId, setElements]);
+
   const deleteSelectedElement = useCallback(() => {
     if (selectedElementId) {
       deleteElement(selectedElementId);
     }
-  }, [selectedElementId]);
+  }, [selectedElementId, deleteElement]);
   
+  const copySelectedElement = useCallback(() => {
+    const selectedElement = currentDesign?.elements.find(el => el.id === selectedElementId);
+    if (selectedElement) {
+        setCopiedElement(selectedElement);
+        toast({ title: 'Copied!', description: 'Element copied to clipboard.' });
+    }
+  }, [currentDesign, selectedElementId, toast]);
+
+  const pasteElement = useCallback(() => {
+    if (copiedElement) {
+        const maxZ = Math.max(-1, ...currentDesign.elements.map(el => el.zIndex));
+        const newElement: CanvasElement = {
+            ...copiedElement,
+            id: crypto.randomUUID(),
+            x: copiedElement.x + 20,
+            y: copiedElement.y + 20,
+            zIndex: maxZ + 1,
+        };
+        setElements(prev => [...prev, newElement]);
+        setSelectedElementId(newElement.id);
+    }
+  }, [copiedElement, currentDesign?.elements, setElements]);
+
   useHotkeys([
     ['mod+z', undo],
     ['mod+shift+z', redo],
@@ -174,6 +205,8 @@ export default function Home() {
     ['mod+o', (e) => { e.preventDefault(); setIsLoadDialogOpen(true); }],
     ['Backspace', deleteSelectedElement],
     ['Delete', deleteSelectedElement],
+    ['mod+c', copySelectedElement],
+    ['mod+v', pasteElement],
     ['mod+=', (e) => {e.preventDefault(); setZoom(z => Math.min(z + 0.1, 2))}],
     ['mod+-', (e) => {e.preventDefault(); setZoom(z => Math.max(z - 0.1, 0.2))}],
   ]);
@@ -217,13 +250,6 @@ export default function Home() {
   const updateElement = useCallback((id: string, newProps: Partial<CanvasElement>) => {
     setElements(prev => prev.map(el => (el.id === id ? { ...el, ...newProps } : el)));
   }, [setElements]);
-  
-  const deleteElement = useCallback((id: string) => {
-    setElements(prev => prev.filter(el => el.id !== id));
-    if (selectedElementId === id) {
-      setSelectedElementId(null);
-    }
-  }, [selectedElementId, setElements]);
   
   const bringToFront = useCallback((id: string) => {
     setElements(prev => {
@@ -526,5 +552,7 @@ export default function Home() {
     </>
   );
 }
+
+    
 
     
