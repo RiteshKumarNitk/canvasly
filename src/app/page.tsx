@@ -14,7 +14,7 @@ import { db } from "@/lib/firebase";
 import html2canvas from 'html2canvas';
 import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, useSidebar } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
-import { Download, Undo, Redo, Save, FolderOpen, RotateCw, Type, RectangleHorizontal, Circle, Triangle, Star, Image as ImageIcon, Sparkles, Plus, Trash2, Pencil, GripVertical, Minus, ArrowRight, Pentagon, Table, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, FileText, Brush, Shapes, MessageSquareQuote, ChevronsUpDown, Gem } from 'lucide-react';
+import { Download, Undo, Redo, Save, FolderOpen, RotateCw, Type, RectangleHorizontal, Circle, Triangle, Star, Image as ImageIcon, Sparkles, Plus, Trash2, Pencil, GripVertical, Minus, ArrowRight, Pentagon, Table, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, FileText, Brush, Shapes, MessageSquareQuote, ChevronsUpDown, Gem, FlipHorizontal, FlipVertical } from 'lucide-react';
 import { Canvas } from '@/components/canvasly/Canvas';
 import { PropertiesPanel } from '@/components/canvasly/PropertiesPanel';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -85,12 +85,15 @@ export default function Home() {
 
   const updateHistory = useCallback((newDesignState: DesignState) => {
     const newHistory = history.slice(0, historyIndex + 1);
+    const finalState = { ...newDesignState };
     // Filter out dummy drawing elements before saving to history
-    newDesignState.elements = newDesignState.elements.filter(el => {
-        if (el.type === 'drawing' && el.x === -1000) return false;
+    finalState.elements = finalState.elements.filter(el => {
+        if (el.type === 'drawing' && el.x === -1000) {
+            return false;
+        }
         return true;
     });
-    newHistory.push(newDesignState);
+    newHistory.push(finalState);
     setHistory(newHistory);
     setHistoryIndex(newHistory.length - 1);
   }, [history, historyIndex]);
@@ -330,6 +333,19 @@ export default function Home() {
 
       return prev.map(el => el.id === id ? {...el, zIndex: targetZ} : el)
     });
+  }, [setElements]);
+
+  const flipElement = useCallback((id: string, axis: 'x' | 'y') => {
+      setElements(prev => prev.map(el => {
+          if (el.id === id) {
+              return {
+                  ...el,
+                  scaleX: axis === 'x' ? el.scaleX * -1 : el.scaleX,
+                  scaleY: axis === 'y' ? el.scaleY * -1 : el.scaleY,
+              };
+          }
+          return el;
+      }));
   }, [setElements]);
   
   const handleAiGenerate = async (prompt: string) => {
@@ -602,6 +618,7 @@ export default function Home() {
                 deleteElement={deleteElement}
                 bringToFront={bringToFront}
                 sendToBack={sendToBack}
+                flipElement={flipElement}
                 isDrawing={isDrawing}
                 penColor={penColor}
                 setPenColor={setPenColor}
@@ -633,3 +650,5 @@ export default function Home() {
     </>
   );
 }
+
+    

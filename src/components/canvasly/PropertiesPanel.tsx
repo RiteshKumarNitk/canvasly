@@ -20,6 +20,7 @@ interface PropertiesPanelProps {
   deleteElement: (id: string) => void;
   bringToFront: (id: string) => void;
   sendToBack: (id: string) => void;
+  flipElement: (id: string, axis: 'x' | 'y') => void;
   isDrawing?: boolean;
   penColor?: string;
   setPenColor?: (color: string) => void;
@@ -71,6 +72,7 @@ export function PropertiesPanel({
     deleteElement, 
     bringToFront, 
     sendToBack,
+    flipElement,
     isDrawing,
     penColor,
     setPenColor,
@@ -132,16 +134,6 @@ export function PropertiesPanel({
     }
   }
 
-  const handleFlip = (axis: 'x' | 'y') => {
-      if (!element) return;
-      if (axis === 'x') {
-          updateElement(element.id, { scaleX: element.scaleX * -1 });
-      } else {
-          updateElement(element.id, { scaleY: element.scaleY * -1 });
-      }
-  }
-
-
   return (
     <aside className="w-80 bg-card border-l border-border flex flex-col z-10">
       <h2 className="text-lg font-headline font-semibold text-center p-4 border-b">Properties</h2>
@@ -173,8 +165,8 @@ export function PropertiesPanel({
                     <Button variant="outline" size="sm" onClick={() => sendToBack(element.id)}><ArrowDownToLine className="mr-2"/> Back</Button>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                    <Button variant="outline" size="sm" onClick={() => handleFlip('x')}><FlipHorizontal className="mr-2"/> Flip H</Button>
-                    <Button variant="outline" size="sm" onClick={() => handleFlip('y')}><FlipVertical className="mr-2"/> Flip V</Button>
+                    <Button variant="outline" size="sm" onClick={() => flipElement(element.id, 'x')}><FlipHorizontal className="mr-2"/> Flip H</Button>
+                    <Button variant="outline" size="sm" onClick={() => flipElement(element.id, 'y')}><FlipVertical className="mr-2"/> Flip V</Button>
                 </div>
             </CollapsibleSection>
             
@@ -293,3 +285,5 @@ export function PropertiesPanel({
     </aside>
   );
 }
+
+    
