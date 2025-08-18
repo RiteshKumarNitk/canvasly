@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useRef, useState, forwardRef, useCallback } from 'react';
+import { useRef, useState, forwardRef, useCallback, useEffect } from 'react';
 import type { CanvasElement, LineElement, DrawingElement, VectorElement } from '@/lib/types';
 import Image from 'next/image';
 import { RotateCw } from 'lucide-react';
@@ -113,7 +113,6 @@ function renderElementContent(el: CanvasElement) {
       return <path d={pathData} style={{ stroke: drawingEl.stroke, fill: drawingEl.stroke, strokeWidth: 0, pointerEvents: 'none' }} />;
     case 'vector':
         const vectorEl = el as VectorElement;
-        // Strip fill and stroke attributes to allow CSS to control color
         const processedSvg = vectorEl.svg
             .replace(/width="[^"]*"/, 'width="100%"')
             .replace(/height="[^"]*"/, 'height="100%"')
@@ -157,8 +156,9 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
   } | null>(null);
   const a4SheetRef = useRef<HTMLDivElement>(null);
 
-  const getMousePos = useCallback((e: React.MouseEvent | MouseEvent) => {
-    const rect = a4SheetRef.current!.getBoundingClientRect();
+  const getMousePos = useCallback((e: MouseEvent | React.MouseEvent) => {
+    if (!a4SheetRef.current) return { x: 0, y: 0 };
+    const rect = a4SheetRef.current.getBoundingClientRect();
     return {
       x: (e.clientX - rect.left) / zoom,
       y: (e.clientY - rect.top) / zoom,
@@ -167,8 +167,10 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
 
 
   const handleMouseDown = (e: React.MouseEvent, el?: CanvasElement) => {
+    e.stopPropagation();
+    const mousePos = getMousePos(e);
+
     if (isDrawing) {
-      const mousePos = getMousePos(e);
       const newDrawingId = crypto.randomUUID();
       const newElement: DrawingElement = {
         id: newDrawingId,
@@ -183,16 +185,13 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
         borderColor: '#000000',
         shadow: 'none',
       }
-      // Add a dummy element to start, will be updated in mousemove
       updateElement(newDrawingId, newElement);
       setAction({ type: 'draw', drawingId: newDrawingId, startX: mousePos.x, startY: mousePos.y, elX:0,elY:0,elW:0,elH:0,elRot:0,centerX:0,centerY:0,startAngle:0 });
       return;
     }
     
     if (el) {
-      e.stopPropagation();
       setSelectedElementId(el.id);
-      const mousePos = getMousePos(e);
       setAction({
         type: 'move',
         startX: mousePos.x,
@@ -251,7 +250,7 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
     });
   };
 
-  const handleMouseMove = (e: React.MouseEvent) => {
+  const handleMouseMove = useCallback((e: MouseEvent) => {
     if (!action) return;
 
     const mousePos = getMousePos(e);
@@ -299,9 +298,9 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
         const newRotation = currentAngle - action.startAngle;
         updateElement(selectedId, { rotation: newRotation });
     }
-  };
+  }, [action, elements, getMousePos, height, selectedElementId, updateElement, width]);
 
-  const handleMouseUp = () => {
+  const handleMouseUp = useCallback(() => {
     if (action?.type === 'draw' && action.drawingId) {
       const currentDrawing = elements.find(el => el.id === action.drawingId) as DrawingElement;
       if (currentDrawing && currentDrawing.points.length > 1) {
@@ -318,12 +317,20 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
           points: currentDrawing.points.map(p => ({ x: p.x - minX, y: p.y - minY }))
         });
       } else if (currentDrawing) {
-        // If it's just a dot or tiny line, remove it
-         updateElement(action.drawingId, { ...currentDrawing, x: -1000 }); // Hack to trigger deletion
+         updateElement(action.drawingId, { ...currentDrawing, x: -1000 });
       }
     }
     setAction(null);
-  };
+  }, [action, elements, updateElement]);
+
+  useEffect(() => {
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => {
+        window.removeEventListener('mousemove', handleMouseMove);
+        window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [handleMouseMove, handleMouseUp]);
   
   const handleCanvasClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (e.target === e.currentTarget && !isDrawing) {
@@ -347,10 +354,11 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
       <div 
         ref={a4SheetRef} 
         className="w-full h-full relative"
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
-        onMouseLeave={handleMouseUp}
-        onMouseDown={(e) => handleMouseDown(e)}
+        onMouseDown={(e) => {
+            if(e.target === e.currentTarget) {
+                setSelectedElementId(null);
+            }
+        }}
         onClick={handleCanvasClick}
         style={{ cursor: canvasCursor }}
       >
@@ -399,8 +407,3 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
 });
 
 Canvas.displayName = "Canvas";
-
-    
-    
-
-    
