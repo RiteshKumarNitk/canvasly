@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import type { CanvasElement, ElementType, Design, Page, PageOrientation, DrawingElement, VectorElement } from '@/lib/types';
+import type { CanvasElement, ElementType, Design, Page, PageOrientation } from '@/lib/types';
 import { useHotkeys } from '@/hooks/use-hotkeys';
 import { useToast } from '@/hooks/use-toast';
 import { AiImageDialog } from '@/components/canvasly/AiImageDialog';
@@ -12,9 +12,9 @@ import { LoadDesignDialog } from '@/components/canvasly/LoadDesignDialog';
 import { doc, setDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import html2canvas from 'html2canvas';
-import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, useSidebar } from '@/components/ui/sidebar';
+import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
-import { Download, Undo, Redo, Save, FolderOpen, RotateCw, Type, RectangleHorizontal, Circle, Triangle, Star, Image as ImageIcon, Sparkles, Plus, Trash2, Pencil, GripVertical, Minus, ArrowRight, Pentagon, Table, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, FileText, Brush, Shapes, MessageSquareQuote, ChevronsUpDown, Gem, FlipHorizontal, FlipVertical } from 'lucide-react';
+import { Download, Undo, Redo, Save, FolderOpen, RotateCw, Type, RectangleHorizontal, Circle, Triangle, Star, Image as ImageIcon, Sparkles, Plus, Trash2, Pencil, GripVertical, Minus, ArrowRight, Pentagon, Table, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, FileText, Brush, Shapes, MessageSquareQuote, ChevronsUpDown, Gem, FlipHorizontal, FlipVertical, LayoutTemplate } from 'lucide-react';
 import { Canvas } from '@/components/canvasly/Canvas';
 import { PropertiesPanel } from '@/components/canvasly/PropertiesPanel';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -23,13 +23,16 @@ import { Input } from '@/components/ui/input';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Separator } from '@/components/ui/separator';
+import { TemplatesView } from '@/components/canvasly/TemplatesView';
 
-type PageSize = 'A4' | 'A3' | 'Letter';
+type PageSize = 'A4' | 'A3' | 'Letter' | 'Business Card' | 'Instagram Post';
 
 const PAGE_DIMENSIONS = {
   A4: { width: 794, height: 1123 },
   A3: { width: 1123, height: 1587 },
   Letter: { width: 816, height: 1056 },
+  'Business Card': { width: 336, height: 192 },
+  'Instagram Post': { width: 1080, height: 1080 },
 }
 
 type DesignState = {
@@ -65,6 +68,7 @@ export default function Home() {
   const [zoom, setZoom] = useState(1);
   const { toast } = useToast();
   const canvasRef = useRef<HTMLDivElement>(null);
+  const [currentView, setCurrentView] = useState<'editor' | 'templates'>('editor');
 
 
   const currentDesign = useMemo(() => {
@@ -389,7 +393,7 @@ export default function Home() {
     }
   };
 
-  const handleLoadDesign = (design: Design) => {
+  const loadDesign = (design: Design) => {
     const firstPage = design.pages?.[0];
     const newDesignState = {
       id: design.id,
@@ -404,8 +408,18 @@ export default function Home() {
     setHistoryIndex(0);
     setSelectedElementId(null);
     setLiveDesign(null);
+  };
+  
+  const handleLoadDesign = (design: Design) => {
+    loadDesign(design);
     setIsLoadDialogOpen(false);
     toast({ title: "Load Successful!", description: `"${design.name}" has been loaded.` });
+  };
+  
+  const handleLoadTemplate = (design: Design) => {
+    loadDesign(design);
+    setCurrentView('editor');
+    toast({ title: "Template Loaded!", description: `"${design.name}" is ready to be customized.` });
   };
   
   const selectedElement = currentDesign?.elements.find(el => el.id === selectedElementId) || null;
@@ -459,6 +473,9 @@ export default function Home() {
                     <SidebarMenuItem>
                         <SidebarMenuButton onClick={() => openAiDialog()} className="bg-purple-100 text-purple-700 hover:bg-purple-200 font-semibold" tooltip="Generate with AI"><Sparkles/><span>AI Generate</span></SidebarMenuButton>
                     </SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton onClick={() => setCurrentView('templates')} className="" tooltip="Templates"><LayoutTemplate/><span>Templates</span></SidebarMenuButton>
+                    </SidebarMenuItem>
                 </SidebarMenu>
                 
                 <Separator className="my-4" />
@@ -503,64 +520,79 @@ export default function Home() {
           </Sidebar>
           
           <div className="flex flex-col flex-1">
-            <header className="flex items-center justify-between p-2 border-b border-border bg-card shadow-sm z-20">
+             <header className="flex items-center justify-between p-2 border-b border-border bg-card shadow-sm z-20">
                 <div className="flex items-center gap-2">
                     <SidebarTrigger />
-                    <Input 
-                        value={currentDesign.name} 
-                        onChange={(e) => setDesign(d => ({ ...d, name: e.target.value }), false)}
-                        onBlur={() => setDesign(d => ({...d}), true)}
-                        className="text-lg font-semibold border-none focus-visible:ring-0 shadow-none bg-transparent"
-                    />
+                    {currentView === 'editor' ? (
+                       <Input 
+                            value={currentDesign.name} 
+                            onChange={(e) => setDesign(d => ({ ...d, name: e.target.value }), false)}
+                            onBlur={() => setDesign(d => ({...d}), true)}
+                            className="text-lg font-semibold border-none focus-visible:ring-0 shadow-none bg-transparent"
+                        />
+                    ) : (
+                       <h2 className="text-lg font-semibold">Templates</h2>
+                    )}
                 </div>
-                 <div className="flex items-center gap-2">
-                    <Button onClick={() => setZoom(z => Math.max(z - 0.1, 0.2))} variant="ghost" size="icon" className="h-8 w-8"><ZoomOut/></Button>
-                    <span className="text-sm font-medium w-12 text-center">{Math.round(zoom * 100)}%</span>
-                    <Button onClick={() => setZoom(z => Math.min(z + 0.1, 2))} variant="ghost" size="icon" className="h-8 w-8"><ZoomIn/></Button>
-                 
-                    <Separator orientation="vertical" className="h-6 mx-2" />
-
-                    <Button onClick={undo} disabled={!canUndo} variant="ghost" size="icon" className="h-8 w-8" title="Undo (Cmd+Z)"><Undo /></Button>
-                    <Button onClick={redo} disabled={!canRedo} variant="ghost" size="icon" className="h-8 w-8" title="Redo (Cmd+Shift+Z)"><Redo /></Button>
+                {currentView === 'editor' && (
+                 <>
+                    <div className="flex items-center gap-2">
+                        <Button onClick={() => setZoom(z => Math.max(z - 0.1, 0.2))} variant="ghost" size="icon" className="h-8 w-8"><ZoomOut/></Button>
+                        <span className="text-sm font-medium w-12 text-center">{Math.round(zoom * 100)}%</span>
+                        <Button onClick={() => setZoom(z => Math.min(z + 0.1, 2))} variant="ghost" size="icon" className="h-8 w-8"><ZoomIn/></Button>
                     
-                    <Separator orientation="vertical" className="h-6 mx-2" />
+                        <Separator orientation="vertical" className="h-6 mx-2" />
 
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" title="Page Size">
-                          <FileText />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent>
-                        <DropdownMenuItem onClick={() => setPageSize('A4', 'portrait')}>A4 Portrait</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setPageSize('A4', 'landscape')}>A4 Landscape</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setPageSize('A3', 'portrait')}>A3 Portrait</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setPageSize('A3', 'landscape')}>A3 Landscape</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setPageSize('Letter', 'portrait')}>Letter Portrait</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setPageSize('Letter', 'landscape')}>Letter Landscape</DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                        <Button onClick={undo} disabled={!canUndo} variant="ghost" size="icon" className="h-8 w-8" title="Undo (Cmd+Z)"><Undo /></Button>
+                        <Button onClick={redo} disabled={!canRedo} variant="ghost" size="icon" className="h-8 w-8" title="Redo (Cmd+Shift+Z)"><Redo /></Button>
+                        
+                        <Separator orientation="vertical" className="h-6 mx-2" />
 
-                    <Button onClick={() => setIsSaveDialogOpen(true)} variant="ghost" size="icon" className="h-8 w-8" title="Save Design"><Save/></Button>
-                    <Button onClick={() => setIsLoadDialogOpen(true)} variant="ghost" size="icon" className="h-8 w-8" title="Load Design"><FolderOpen/></Button>
-                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                         <Button className="bg-primary text-primary-foreground hover:bg-primary/90 h-9">
-                            <Download className="mr-2 h-4 w-4" />
-                            Export
-                         </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent>
-                        <DropdownMenuItem onClick={() => handleExport('png')}>Export as PNG</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleExport('jpeg')}>Export as JPG</DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                </div>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" title="Page Size">
+                              <FileText />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent>
+                            <DropdownMenuItem onClick={() => setPageSize('A4', 'portrait')}>A4 Portrait</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setPageSize('A4', 'landscape')}>A4 Landscape</DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => setPageSize('A3', 'portrait')}>A3 Portrait</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setPageSize('A3', 'landscape')}>A3 Landscape</DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                             <DropdownMenuItem onClick={() => setPageSize('Letter', 'portrait')}>Letter Portrait</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setPageSize('Letter', 'landscape')}>Letter Landscape</DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => setPageSize('Business Card', 'landscape')}>Business Card</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setPageSize('Instagram Post', 'portrait')}>Instagram Post</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+
+                        <Button onClick={() => setIsSaveDialogOpen(true)} variant="ghost" size="icon" className="h-8 w-8" title="Save Design"><Save/></Button>
+                        <Button onClick={() => setIsLoadDialogOpen(true)} variant="ghost" size="icon" className="h-8 w-8" title="Load Design"><FolderOpen/></Button>
+                         <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                             <Button className="bg-primary text-primary-foreground hover:bg-primary/90 h-9">
+                                <Download className="mr-2 h-4 w-4" />
+                                Export
+                             </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent>
+                            <DropdownMenuItem onClick={() => handleExport('png')}>Export as PNG</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleExport('jpeg')}>Export as JPG</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
+                 </>
+                )}
             </header>
+            
             <main 
-                className="flex-1 relative bg-muted overflow-auto p-4 flex items-start justify-center"
-                onWheel={handleWheelZoom}
+                className="flex-1 relative bg-muted overflow-auto p-4"
+                onWheel={currentView === 'editor' ? handleWheelZoom : undefined}
             >
+              {currentView === 'editor' ? (
                 <div className="flex flex-col items-center gap-4 py-4">
                     <Canvas
                         ref={canvasRef}
@@ -573,10 +605,17 @@ export default function Home() {
                         zoom={zoom}
                     />
                 </div>
+              ) : (
+                <TemplatesView 
+                  onSelectTemplate={handleLoadTemplate}
+                  onBackToEditor={() => setCurrentView('editor')}
+                />
+              )}
+
             </main>
           </div>
 
-          {selectedElement && (
+          {currentView === 'editor' && selectedElement && (
             <PropertiesPanel
                 element={selectedElement}
                 updateElement={updateElement}
@@ -610,5 +649,7 @@ export default function Home() {
     </>
   );
 }
+
+    
 
     

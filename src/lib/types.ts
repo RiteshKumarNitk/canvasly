@@ -4,7 +4,7 @@ export type ShadowType = 'none' | 'sm' | 'md' | 'lg' | 'xl';
 export type TextAlign = 'left' | 'center' | 'right';
 export type FontFamily = 'Roboto' | 'Open Sans' | 'Lobster' | 'Playfair Display' | 'Pacifico' | 'Merriweather';
 export type PageOrientation = 'portrait' | 'landscape';
-export type PageSize = 'A4' | 'A3' | 'Letter';
+export type PageSize = 'A4' | 'A3' | 'Letter' | 'Business Card' | 'Instagram Post';
 
 
 interface BaseElement {
@@ -103,5 +103,3 @@ export interface Design {
   createdAt: string;
   updatedAt: string;
 }
-
-    
