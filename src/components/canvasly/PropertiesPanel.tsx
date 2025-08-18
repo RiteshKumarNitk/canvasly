@@ -1,7 +1,7 @@
 
 "use client";
 
-import type { CanvasElement, ShadowType, FontFamily, TextAlign, TextElement, LineElement, DrawingElement, VectorElement } from '@/lib/types';
+import type { CanvasElement, ShadowType, FontFamily, TextAlign, TextElement, LineElement, VectorElement } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -21,11 +21,6 @@ interface PropertiesPanelProps {
   bringToFront: (id: string) => void;
   sendToBack: (id: string) => void;
   flipElement: (id: string, axis: 'x' | 'y') => void;
-  isDrawing?: boolean;
-  penColor?: string;
-  setPenColor?: (color: string) => void;
-  penWidth?: number;
-  setPenWidth?: (width: number) => void;
 }
 
 function PropertyInput({ label, ...props }: { label: string } & React.ComponentProps<typeof Input>) {
@@ -73,11 +68,6 @@ export function PropertiesPanel({
     bringToFront, 
     sendToBack,
     flipElement,
-    isDrawing,
-    penColor,
-    setPenColor,
-    penWidth,
-    setPenWidth,
 }: PropertiesPanelProps) {
   const { toast } = useToast();
   const svgFileInputRef = React.useRef<HTMLInputElement>(null);
@@ -138,25 +128,6 @@ export function PropertiesPanel({
     <aside className="w-80 bg-card border-l border-border flex flex-col z-10">
       <h2 className="text-lg font-headline font-semibold text-center p-4 border-b">Properties</h2>
       <div className="flex-1 space-y-2 overflow-y-auto px-4">
-        
-       {isDrawing && !element && (
-            <div className="space-y-4 py-4">
-                <div className="flex items-center gap-2 text-muted-foreground font-semibold">
-                    <PencilRuler/>
-                    <h3>Pen Tool</h3>
-                </div>
-                 <div className="grid grid-cols-2 items-center gap-2">
-                    <Label htmlFor="pen-color" className="text-sm text-muted-foreground">Color</Label>
-                    <Input id="pen-color" type="color" value={penColor} onChange={(e) => setPenColor?.(e.target.value)} className="p-1 h-8" />
-                </div>
-                <div className="grid grid-cols-2 items-center gap-2">
-                    <Label htmlFor="pen-width" className="text-sm text-muted-foreground">Width ({penWidth}px)</Label>
-                    <Input id="pen-width" type="range" min="1" max="50" value={penWidth} onChange={(e) => setPenWidth?.(Number(e.target.value))} />
-                </div>
-                <Separator/>
-            </div>
-       )}
-
        {element && (
          <>
             <CollapsibleSection title="Arrange">
@@ -239,10 +210,10 @@ export function PropertiesPanel({
               </CollapsibleSection>
             )}
 
-            {(element.type === 'line' || element.type === 'drawing') && (
-              <CollapsibleSection title={element.type === 'line' ? 'Line' : 'Drawing'}>
-                 <PropertyInput label="Stroke" name="stroke" value={(element as LineElement | DrawingElement).stroke} onChange={(e) => updateElement(element.id, { stroke: e.target.value })} type="color" className="p-1" />
-                 <PropertyInput label="Thickness" name="strokeWidth" value={(element as LineElement | DrawingElement).strokeWidth} onChange={handleInputChange} onBlur={handleInputBlur} type="number" min={1} />
+            {element.type === 'line' && (
+              <CollapsibleSection title='Line'>
+                 <PropertyInput label="Stroke" name="stroke" value={(element as LineElement).stroke} onChange={(e) => updateElement(element.id, { stroke: e.target.value })} type="color" className="p-1" />
+                 <PropertyInput label="Thickness" name="strokeWidth" value={(element as LineElement).strokeWidth} onChange={handleInputChange} onBlur={handleInputBlur} type="number" min={1} />
               </CollapsibleSection>
             )}
 

@@ -83,7 +83,7 @@ export interface VectorElement extends BaseElement {
 }
 
 
-export type CanvasElement = TextElement | RectElement | CircleElement | ImageElement | TriangleElement | StarElement | LineElement | PentagonElement | DrawingElement | VectorElement;
+export type CanvasElement = TextElement | RectElement | CircleElement | ImageElement | TriangleElement | StarElement | LineElement | PentagonElement | VectorElement; // DrawingElement removed for now
 
 export interface Page {
     id: string;
@@ -103,3 +103,5 @@ export interface Design {
   createdAt: string;
   updatedAt: string;
 }
+
+    

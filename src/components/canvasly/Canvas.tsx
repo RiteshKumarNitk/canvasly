@@ -5,8 +5,6 @@ import { useRef, useState, forwardRef, useCallback, useEffect } from 'react';
 import type { CanvasElement, LineElement, DrawingElement, VectorElement } from '@/lib/types';
 import Image from 'next/image';
 import { RotateCw } from 'lucide-react';
-import { getSvgPathFromStroke } from '@/lib/utils';
-import getStroke from 'perfect-freehand';
 
 interface CanvasProps {
   width: number;
@@ -16,9 +14,6 @@ interface CanvasProps {
   setSelectedElementId: (id: string | null) => void;
   updateElement: (id: string, newProps: Partial<CanvasElement>, commit?: boolean) => void;
   zoom: number;
-  isDrawing: boolean;
-  penColor: string;
-  penWidth: number;
 }
 
 const shadowClasses = {
@@ -100,18 +95,18 @@ function renderElementContent(el: CanvasElement) {
             style={{ pointerEvents: 'none', border: `${el.borderWidth}px solid ${el.borderColor}` }}
           />
       );
-    case 'drawing':
-      const drawingEl = el as DrawingElement;
-       if (!drawingEl.points || drawingEl.points.length === 0) return null;
-      const pathData = getSvgPathFromStroke(
-        getStroke(drawingEl.points, {
-          size: drawingEl.strokeWidth,
-          thinning: 0.5,
-          smoothing: 0.5,
-          streamline: 0.5,
-        })
-      );
-      return <path d={pathData} style={{ stroke: drawingEl.stroke, fill: drawingEl.stroke, strokeWidth: 0, pointerEvents: 'none' }} />;
+    // case 'drawing':
+    //   const drawingEl = el as DrawingElement;
+    //    if (!drawingEl.points || drawingEl.points.length === 0) return null;
+    //   const pathData = getSvgPathFromStroke(
+    //     getStroke(drawingEl.points, {
+    //       size: drawingEl.strokeWidth,
+    //       thinning: 0.5,
+    //       smoothing: 0.5,
+    //       streamline: 0.5,
+    //     })
+    //   );
+    //   return <path d={pathData} style={{ stroke: drawingEl.stroke, fill: drawingEl.stroke, strokeWidth: 0, pointerEvents: 'none' }} />;
     case 'vector':
         const vectorEl = el as VectorElement;
         const processedSvg = vectorEl.svg
@@ -137,16 +132,12 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
   setSelectedElementId,
   updateElement,
   zoom,
-  isDrawing,
-  penColor,
-  penWidth,
 }, ref) => {
   const [action, setAction] = useState<{
-      type: 'move' | 'resize' | 'rotate' | 'draw';
+      type: 'move' | 'resize' | 'rotate';
       startX: number;
       startY: number;
       initialElement: CanvasElement;
-      drawingId?: string;
       startAngle?: number;
       centerX?: number;
       centerY?: number;
@@ -165,33 +156,10 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
 
   const handleMouseDown = (e: React.MouseEvent, el?: CanvasElement) => {
     e.stopPropagation();
-    const mousePos = getMousePos(e);
-
-    if (isDrawing) {
-      const newDrawingId = crypto.randomUUID();
-      const maxZ = Math.max(-1, ...elements.map(el => el.zIndex)) + 1;
-      const newElement: DrawingElement = {
-        id: newDrawingId,
-        type: 'drawing',
-        x: -1000, y: -1000, width: 0, height: 0, // Positioned off-screen initially
-        rotation: 0,
-        zIndex: maxZ,
-        points: [{ x: mousePos.x, y: mousePos.y, pressure: e.pressure }],
-        stroke: penColor,
-        strokeWidth: penWidth,
-        borderWidth: 0,
-        borderColor: '#000000',
-        shadow: 'none',
-        scaleX: 1,
-        scaleY: 1,
-      }
-      updateElement(newDrawingId, newElement, false);
-      setAction({ type: 'draw', drawingId: newDrawingId, startX: mousePos.x, startY: mousePos.y, initialElement: newElement });
-      return;
-    }
     
     if (el) {
       setSelectedElementId(el.id);
+      const mousePos = getMousePos(e);
       setAction({
         type: 'move',
         startX: mousePos.x,
@@ -241,18 +209,6 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
     const dx = mousePos.x - action.startX;
     const dy = mousePos.y - action.startY;
     
-    if (action.type === 'draw') {
-        if (!action.drawingId) return;
-        
-        const currentDrawing = (elements.find(el => el.id === action.drawingId) || action.initialElement) as DrawingElement;
-
-        if (currentDrawing) {
-            const newPoints = [...currentDrawing.points, { x: mousePos.x, y: mousePos.y, pressure: e.pressure }];
-            updateElement(action.drawingId, { ...currentDrawing, points: newPoints }, false);
-        }
-        return;
-    }
-    
     const selectedId = selectedElementId;
     if (!selectedId) return;
     
@@ -285,36 +241,14 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
         const newRotation = currentAngle - startAngle;
         updateElement(selectedId, { rotation: newRotation }, false);
     }
-  }, [action, elements, getMousePos, height, selectedElementId, updateElement, width]);
+  }, [action, getMousePos, height, selectedElementId, updateElement, width]);
 
   const handleMouseUp = useCallback(() => {
-    if (action) {
-      if (action.type === 'draw' && action.drawingId) {
-        const currentDrawing = elements.find(el => el.id === action.drawingId) as DrawingElement;
-
-        if (currentDrawing && currentDrawing.points.length > 1) {
-          const minX = Math.min(...currentDrawing.points.map(p => p.x));
-          const minY = Math.min(...currentDrawing.points.map(p => p.y));
-          const maxX = Math.max(...currentDrawing.points.map(p => p.x));
-          const maxY = Math.max(...currentDrawing.points.map(p => p.y));
-          
-          updateElement(action.drawingId, {
-            x: minX,
-            y: minY,
-            width: maxX - minX,
-            height: maxY - minY,
-            points: currentDrawing.points.map(p => ({ x: p.x - minX, y: p.y - minY, pressure: p.pressure }))
-          }, true); // Commit history after drawing is finished
-        } else if (currentDrawing) {
-           // This is a click, not a drag, so remove the temporary drawing element.
-           updateElement(action.drawingId, { x: -1000 }, true);
-        }
-      } else if (selectedElementId) {
+    if (action && selectedElementId) {
         const finalElement = elements.find(el => el.id === selectedElementId);
         if (finalElement) {
             updateElement(selectedElementId, finalElement, true);
         }
-      }
     }
     setAction(null);
   }, [action, elements, updateElement, selectedElementId]);
@@ -333,13 +267,13 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
   }, [handleMouseMove, handleMouseUp]);
   
   const handleCanvasClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.target === e.currentTarget && !isDrawing) {
+    if (e.target === e.currentTarget) {
         setSelectedElementId(null);
     }
   };
   
   const selectedElement = elements.find(el => el.id === selectedElementId);
-  const canvasCursor = isDrawing ? 'crosshair' : 'default';
+  const canvasCursor = 'default';
 
   return (
     <div
@@ -360,14 +294,14 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
       >
         <svg style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
            <defs />
-           {elements.filter(el => el.type === 'drawing').sort((a,b) => a.zIndex - b.zIndex).map(el => {
+           {/* {elements.filter(el => el.type === 'drawing').sort((a,b) => a.zIndex - b.zIndex).map(el => {
               if (el.x === -1000) return null; // Don't render dummy elements
               return (
                  <g key={el.id} transform={`translate(${el.x}, ${el.y}) rotate(${el.rotation} ${el.width/2} ${el.height/2})`}>
                   {renderElementContent(el)}
                  </g>
               )
-           })}
+           })} */}
         </svg>
         {elements.filter(el => el.type !== 'drawing').sort((a,b) => a.zIndex - b.zIndex).map(el => (
           <div
@@ -382,11 +316,11 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
               transform: `rotate(${el.rotation}deg) scale(${el.scaleX}, ${el.scaleY})`,
               transformOrigin: 'center center',
               zIndex: el.zIndex,
-              cursor: isDrawing ? 'crosshair' : 'move',
+              cursor: 'move',
             }}
           >
             {renderElementContent(el)}
-             {selectedElementId === el.id && !isDrawing && (
+             {selectedElementId === el.id && (
                 <>
                    <div 
                     className="absolute -top-8 left-1/2 -translate-x-1/2 p-1 cursor-[grab] bg-white rounded-full shadow-md"

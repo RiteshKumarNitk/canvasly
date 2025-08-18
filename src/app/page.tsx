@@ -65,9 +65,6 @@ export default function Home() {
   const [zoom, setZoom] = useState(1);
   const { toast } = useToast();
   const canvasRef = useRef<HTMLDivElement>(null);
-  const [isDrawing, setIsDrawing] = useState(false);
-  const [penColor, setPenColor] = useState('#000000');
-  const [penWidth, setPenWidth] = useState(4);
 
 
   const currentDesign = useMemo(() => {
@@ -86,13 +83,6 @@ export default function Home() {
   const updateHistory = useCallback((newDesignState: DesignState) => {
     const newHistory = history.slice(0, historyIndex + 1);
     const finalState = { ...newDesignState };
-    // Filter out dummy drawing elements before saving to history
-    finalState.elements = finalState.elements.filter(el => {
-        if (el.type === 'drawing' && el.x === -1000) {
-            return false;
-        }
-        return true;
-    });
     newHistory.push(finalState);
     setHistory(newHistory);
     setHistoryIndex(newHistory.length - 1);
@@ -197,8 +187,6 @@ export default function Home() {
     ['mod+v', pasteElement],
     ['mod+=', (e) => {e.preventDefault(); setZoom(z => Math.min(z + 0.1, 2));}],
     ['mod+-', (e) => {e.preventDefault(); setZoom(z => Math.max(z - 0.1, 0.2));}],
-    ['p', () => setIsDrawing(d => !d)],
-    ['v', () => setIsDrawing(false)],
   ]);
   
   const handleExport = useCallback((format: 'png' | 'jpeg') => {
@@ -301,10 +289,6 @@ export default function Home() {
   }, [currentDesign?.width, currentDesign?.height, currentDesign?.elements, setElements]);
 
   const updateElement = useCallback((id: string, newProps: Partial<CanvasElement>, commit: boolean = true) => {
-    if (newProps.x === -1000) { // Special case to delete drawing
-        setElements(prev => prev.filter(el => el.id !== id), commit);
-        return;
-    }
     setElements(prev => {
         return prev.map(el => (el.id === id ? { ...el, ...newProps } : el));
     }, commit);
@@ -436,14 +420,6 @@ export default function Home() {
     }
   }
 
-  const handleToggleDrawing = () => {
-    setIsDrawing(d => {
-        if (!d) {
-            setSelectedElementId(null); // Deselect elements when activating pen
-        }
-        return !d;
-    });
-  }
 
   if (!currentDesign) {
     return (
@@ -456,7 +432,7 @@ export default function Home() {
   const CollapsibleSidebarSection = ({ title, icon, children }: { title: string, icon: React.ReactNode, children: React.ReactNode }) => (
     <Collapsible defaultOpen>
         <CollapsibleTrigger className="w-full">
-            <div className="flex items-center justify-between p-2 rounded-lg hover:bg-sidebar-accent dark:hover:bg-gray-700">
+            <div className="flex items-center justify-between p-2 rounded-lg hover:bg-sidebar-accent">
                 <div className="flex items-center gap-2 font-semibold">
                     {icon}
                     <span>{title}</span>
@@ -516,18 +492,10 @@ export default function Home() {
                            <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => addElement('pentagon')}><Pentagon/><span>Pentagon</span></Button>
                         </SidebarMenuItem>
                          <SidebarMenuItem>
-                            <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => addElement('vector')}><Gem/><span>Vector</span></Button>
-                        </SidebarMenuItem>
-                    </SidebarMenu>
-                </CollapsibleSidebarSection>
-
-                <CollapsibleSidebarSection title="Drawing Tools" icon={<Pencil className="h-5 w-5"/>}>
-                    <SidebarMenu>
-                         <SidebarMenuItem>
                             <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => addElement('line')}><Minus/><span>Line</span></Button>
                         </SidebarMenuItem>
                          <SidebarMenuItem>
-                             <Button variant="ghost" className="w-full justify-start gap-2" data-active={isDrawing} onClick={handleToggleDrawing}><Brush/><span>Pen Tool (P)</span></Button>
+                            <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => addElement('vector')}><Gem/><span>Vector</span></Button>
                         </SidebarMenuItem>
                     </SidebarMenu>
                 </CollapsibleSidebarSection>
@@ -603,15 +571,12 @@ export default function Home() {
                         setSelectedElementId={setSelectedElementId}
                         updateElement={updateElement}
                         zoom={zoom}
-                        isDrawing={isDrawing}
-                        penColor={penColor}
-                        penWidth={penWidth}
                     />
                 </div>
             </main>
           </div>
 
-          {(selectedElement || isDrawing) && (
+          {selectedElement && (
             <PropertiesPanel
                 element={selectedElement}
                 updateElement={updateElement}
@@ -619,11 +584,6 @@ export default function Home() {
                 bringToFront={bringToFront}
                 sendToBack={sendToBack}
                 flipElement={flipElement}
-                isDrawing={isDrawing}
-                penColor={penColor}
-                setPenColor={setPenColor}
-                penWidth={penWidth}
-                setPenWidth={setPenWidth}
             />
           )}
 
