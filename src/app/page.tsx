@@ -55,6 +55,7 @@ const createNewDesign = (): DesignState => ({
 export default function Home() {
   const [history, setHistory] = useState<DesignState[]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
+  const [liveDesign, setLiveDesign] = useState<DesignState | null>(null);
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
   const [copiedElement, setCopiedElement] = useState<CanvasElement | null>(null);
   const [isAiDialogOpen, setIsAiDialogOpen] = useState(false);
@@ -70,12 +71,13 @@ export default function Home() {
 
 
   const currentDesign = useMemo(() => {
-    return history[historyIndex];
-  }, [history, historyIndex]);
+    return liveDesign || history[historyIndex];
+  }, [liveDesign, history, historyIndex]);
 
   useEffect(() => {
     if (history.length === 0) {
-      setHistory([createNewDesign()]);
+      const newDesign = createNewDesign();
+      setHistory([newDesign]);
       setHistoryIndex(0);
     }
   }, [history.length]);
@@ -93,17 +95,22 @@ export default function Home() {
     setHistoryIndex(newHistory.length - 1);
   }, [history, historyIndex]);
 
-  const setDesign = useCallback((updater: (prev: DesignState) => DesignState) => {
+  const setDesign = useCallback((updater: (prev: DesignState) => DesignState, commit: boolean = true) => {
     if (!currentDesign) return;
     const newDesign = updater(currentDesign);
-    updateHistory(newDesign);
+    if (commit) {
+        updateHistory(newDesign);
+        setLiveDesign(null);
+    } else {
+        setLiveDesign(newDesign);
+    }
   }, [currentDesign, updateHistory]);
   
-  const setElements = useCallback((updater: (prev: CanvasElement[]) => CanvasElement[]) => {
+  const setElements = useCallback((updater: (prev: CanvasElement[]) => CanvasElement[], commit: boolean = true) => {
     setDesign(prev => ({
         ...prev,
         elements: updater(prev.elements)
-    }));
+    }), commit);
   }, [setDesign]);
   
   const setPageSize = useCallback((pageSize: PageSize, orientation: PageOrientation) => {
@@ -128,6 +135,7 @@ export default function Home() {
     if (canUndo) {
       setHistoryIndex(historyIndex - 1);
       setSelectedElementId(null);
+      setLiveDesign(null);
     }
   }, [canUndo, historyIndex]);
 
@@ -135,6 +143,7 @@ export default function Home() {
     if (canRedo) {
       setHistoryIndex(historyIndex + 1);
       setSelectedElementId(null);
+      setLiveDesign(null);
     }
   }, [canRedo, historyIndex]);
 
@@ -286,18 +295,14 @@ export default function Home() {
     setSelectedElementId(newElement.id!);
   }, [currentDesign?.width, currentDesign?.height, currentDesign?.elements, setElements]);
 
-  const updateElement = useCallback((id: string, newProps: Partial<CanvasElement>) => {
+  const updateElement = useCallback((id: string, newProps: Partial<CanvasElement>, commit: boolean = true) => {
     if (newProps.x === -1000) { // Special case to delete drawing
-        setElements(prev => prev.filter(el => el.id !== id));
+        setElements(prev => prev.filter(el => el.id !== id), commit);
         return;
     }
     setElements(prev => {
-        const index = prev.findIndex(el => el.id === id);
-        if (index === -1) {
-            return prev;
-        }
         return prev.map(el => (el.id === id ? { ...el, ...newProps } : el));
-    });
+    }, commit);
   }, [setElements]);
   
   const bringToFront = useCallback((id: string) => {
@@ -396,6 +401,7 @@ export default function Home() {
     setHistory([newDesignState]);
     setHistoryIndex(0);
     setSelectedElementId(null);
+    setLiveDesign(null);
     setIsLoadDialogOpen(false);
     toast({ title: "Load Successful!", description: `"${design.name}" has been loaded.` });
   };
@@ -577,6 +583,7 @@ export default function Home() {
                         selectedElementId={selectedElementId}
                         setSelectedElementId={setSelectedElementId}
                         updateElement={updateElement}
+                        commitHistory={updateHistory}
                         zoom={zoom}
                         isDrawing={isDrawing}
                         penColor={penColor}
@@ -624,3 +631,5 @@ export default function Home() {
     </>
   );
 }
+
+    

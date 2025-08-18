@@ -15,7 +15,7 @@ import React from 'react';
 
 interface PropertiesPanelProps {
   element: CanvasElement | null;
-  updateElement: (id: string, newProps: Partial<CanvasElement>) => void;
+  updateElement: (id: string, newProps: Partial<CanvasElement>, commit?: boolean) => void;
   deleteElement: (id: string) => void;
   bringToFront: (id: string) => void;
   sendToBack: (id: string) => void;
@@ -71,7 +71,7 @@ export function PropertiesPanel({
     if (!element) return;
     const { name, value } = e.target;
     const isNumeric = ['x', 'y', 'width', 'height', 'rotation', 'fontSize', 'zIndex', 'borderWidth', 'strokeWidth'].includes(name);
-    updateElement(element.id, { [name]: isNumeric ? Number(value) : value });
+    updateElement(element.id, { [name]: isNumeric ? Number(value) : value }, true);
   };
   
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -118,7 +118,7 @@ export function PropertiesPanel({
       <h2 className="text-lg font-headline font-semibold text-center">Properties</h2>
       <div className="flex-1 space-y-4 overflow-y-auto pr-1">
         
-       {isDrawing && (
+       {isDrawing && !element && (
             <div className="space-y-4">
                 <div className="flex items-center gap-2 text-muted-foreground font-semibold">
                     <PencilRuler/>
@@ -150,11 +150,11 @@ export function PropertiesPanel({
 
             <div className="space-y-2">
               <p className="text-sm font-medium text-muted-foreground capitalize">Transform</p>
-              <PropertyInput label="X" name="x" value={Math.round(element.x)} onChange={handleInputChange} type="number" />
-              <PropertyInput label="Y" name="y" value={Math.round(element.y)} onChange={handleInputChange} type="number" />
-              <PropertyInput label="Width" name="width" value={Math.round(element.width)} onChange={handleInputChange} type="number" min={1} />
-              {element.type !== 'line' && <PropertyInput label="Height" name="height" value={Math.round(element.height)} onChange={handleInputChange} type="number" min={1} />}
-              <PropertyInput label="Rotation" name="rotation" value={Math.round(element.rotation)} onChange={handleInputChange} type="number" />
+              <PropertyInput label="X" name="x" value={Math.round(element.x)} onChange={e => updateElement(element.id, { x: Number(e.target.value)})} type="number" />
+              <PropertyInput label="Y" name="y" value={Math.round(element.y)} onChange={e => updateElement(element.id, { y: Number(e.target.value)})} type="number" />
+              <PropertyInput label="Width" name="width" value={Math.round(element.width)} onChange={e => updateElement(element.id, { width: Number(e.target.value)})} type="number" min={1} />
+              {element.type !== 'line' && <PropertyInput label="Height" name="height" value={Math.round(element.height)} onChange={e => updateElement(element.id, { height: Number(e.target.value)})} type="number" min={1} />}
+              <PropertyInput label="Rotation" name="rotation" value={Math.round(element.rotation)} onChange={e => updateElement(element.id, { rotation: Number(e.target.value)})} type="number" />
             </div>
             
             <Separator/>
@@ -264,3 +264,5 @@ export function PropertiesPanel({
     </aside>
   );
 }
+
+    

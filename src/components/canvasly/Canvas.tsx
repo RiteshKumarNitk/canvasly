@@ -14,7 +14,8 @@ interface CanvasProps {
   elements: CanvasElement[];
   selectedElementId: string | null;
   setSelectedElementId: (id: string | null) => void;
-  updateElement: (id: string, newProps: Partial<CanvasElement>) => void;
+  updateElement: (id: string, newProps: Partial<CanvasElement>, commit?: boolean) => void;
+  commitHistory: (design: any) => void;
   zoom: number;
   isDrawing: boolean;
   penColor: string;
@@ -135,6 +136,7 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
   selectedElementId,
   setSelectedElementId,
   updateElement,
+  commitHistory,
   zoom,
   isDrawing,
   penColor,
@@ -144,15 +146,11 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
       type: 'move' | 'resize' | 'rotate' | 'draw';
       startX: number;
       startY: number;
-      elX: number;
-      elY: number;
-      elW: number;
-      elH: number;
-      elRot: number;
-      centerX: number;
-      centerY: number;
-      startAngle: number;
+      initialElement: CanvasElement;
       drawingId?: string;
+      startAngle?: number;
+      centerX?: number;
+      centerY?: number;
   } | null>(null);
   const a4SheetRef = useRef<HTMLDivElement>(null);
 
@@ -185,8 +183,8 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
         borderColor: '#000000',
         shadow: 'none',
       }
-      updateElement(newDrawingId, newElement);
-      setAction({ type: 'draw', drawingId: newDrawingId, startX: mousePos.x, startY: mousePos.y, elX:0,elY:0,elW:0,elH:0,elRot:0,centerX:0,centerY:0,startAngle:0 });
+      updateElement(newDrawingId, newElement, false);
+      setAction({ type: 'draw', drawingId: newDrawingId, startX: mousePos.x, startY: mousePos.y, initialElement: newElement });
       return;
     }
     
@@ -196,14 +194,7 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
         type: 'move',
         startX: mousePos.x,
         startY: mousePos.y,
-        elX: el.x,
-        elY: el.y,
-        elW: el.width,
-        elH: el.height,
-        elRot: el.rotation,
-        centerX: 0,
-        centerY: 0,
-        startAngle: 0,
+        initialElement: el,
       });
     }
   };
@@ -216,14 +207,7 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
           type: 'resize',
           startX: mousePos.x,
           startY: mousePos.y,
-          elX: el.x,
-          elY: el.y,
-          elW: el.width,
-          elH: el.height,
-          elRot: el.rotation,
-          centerX: 0,
-          centerY: 0,
-          startAngle: 0,
+          initialElement: el,
       });
   }
 
@@ -239,11 +223,7 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
         type: 'rotate',
         startX: mousePos.x,
         startY: mousePos.y,
-        elX: el.x,
-        elY: el.y,
-        elW: el.width,
-        elH: el.height,
-        elRot: el.rotation,
+        initialElement: el,
         centerX,
         centerY,
         startAngle,
@@ -262,7 +242,7 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
       const currentDrawing = elements.find(el => el.id === action.drawingId) as DrawingElement;
       if (currentDrawing) {
         const newPoints = [...currentDrawing.points, { x: mousePos.x, y: mousePos.y }];
-        updateElement(action.drawingId, { points: newPoints });
+        updateElement(action.drawingId, { points: newPoints }, false);
       }
       return;
     }
@@ -270,58 +250,66 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
     const selectedId = selectedElementId;
     if (!selectedId) return;
     
-    const currentElement = elements.find(el => el.id === selectedId);
-    if (!currentElement) return;
+    const { initialElement } = action;
 
     if (action.type === 'move') {
-      let newX = action.elX + dx;
-      let newY = action.elY + dy;
+      let newX = initialElement.x + dx;
+      let newY = initialElement.y + dy;
       
-      newX = Math.max(0, Math.min(newX, width - currentElement.width));
-      newY = Math.max(0, Math.min(newY, height - currentElement.height));
+      newX = Math.max(0, Math.min(newX, width - initialElement.width));
+      newY = Math.max(0, Math.min(newY, height - initialElement.height));
 
-      updateElement(selectedId, { x: newX, y: newY });
+      updateElement(selectedId, { x: newX, y: newY }, false);
     } else if (action.type === 'resize') {
-        let newWidth = Math.max(20, action.elW + dx);
-        let newHeight = Math.max(20, action.elH + dy);
+        let newWidth = Math.max(20, initialElement.width + dx);
+        let newHeight = Math.max(20, initialElement.height + dy);
 
-        if (currentElement.x + newWidth > width) {
-          newWidth = width - currentElement.x;
+        if (initialElement.x + newWidth > width) {
+          newWidth = width - initialElement.x;
         }
-        if (currentElement.y + newHeight > height) {
-          newHeight = height - currentElement.y;
+        if (initialElement.y + newHeight > height) {
+          newHeight = height - initialElement.y;
         }
 
-        updateElement(selectedId, { width: newWidth, height: newHeight });
+        updateElement(selectedId, { width: newWidth, height: newHeight }, false);
     } else if (action.type === 'rotate') {
-        const currentAngle = Math.atan2(mousePos.y - action.centerY, mousePos.x - action.centerX) * (180 / Math.PI);
-        const newRotation = currentAngle - action.startAngle;
-        updateElement(selectedId, { rotation: newRotation });
+        const { centerX, centerY, startAngle } = action;
+        if (centerX === undefined || centerY === undefined || startAngle === undefined) return;
+        const currentAngle = Math.atan2(mousePos.y - centerY, mousePos.x - centerX) * (180 / Math.PI);
+        const newRotation = currentAngle - startAngle;
+        updateElement(selectedId, { rotation: newRotation }, false);
     }
   }, [action, elements, getMousePos, height, selectedElementId, updateElement, width]);
 
   const handleMouseUp = useCallback(() => {
-    if (action?.type === 'draw' && action.drawingId) {
-      const currentDrawing = elements.find(el => el.id === action.drawingId) as DrawingElement;
-      if (currentDrawing && currentDrawing.points.length > 1) {
-        const minX = Math.min(...currentDrawing.points.map(p => p.x));
-        const minY = Math.min(...currentDrawing.points.map(p => p.y));
-        const maxX = Math.max(...currentDrawing.points.map(p => p.x));
-        const maxY = Math.max(...currentDrawing.points.map(p => p.y));
-        
-        updateElement(action.drawingId, {
-          x: minX,
-          y: minY,
-          width: maxX - minX,
-          height: maxY - minY,
-          points: currentDrawing.points.map(p => ({ x: p.x - minX, y: p.y - minY }))
-        });
-      } else if (currentDrawing) {
-         updateElement(action.drawingId, { ...currentDrawing, x: -1000 });
+    if (action) {
+      if (action.type === 'draw' && action.drawingId) {
+        const currentDrawing = elements.find(el => el.id === action.drawingId) as DrawingElement;
+        if (currentDrawing && currentDrawing.points.length > 1) {
+          const minX = Math.min(...currentDrawing.points.map(p => p.x));
+          const minY = Math.min(...currentDrawing.points.map(p => p.y));
+          const maxX = Math.max(...currentDrawing.points.map(p => p.x));
+          const maxY = Math.max(...currentDrawing.points.map(p => p.y));
+          
+          updateElement(action.drawingId, {
+            x: minX,
+            y: minY,
+            width: maxX - minX,
+            height: maxY - minY,
+            points: currentDrawing.points.map(p => ({ x: p.x - minX, y: p.y - minY }))
+          }, true); // Commit history after drawing is finished
+        } else if (currentDrawing) {
+           updateElement(action.drawingId, { ...currentDrawing, x: -1000 }, true);
+        }
+      } else if (selectedElementId) {
+        const finalElement = elements.find(el => el.id === selectedElementId);
+        if (finalElement) {
+            updateElement(selectedElementId, finalElement, true);
+        }
       }
     }
     setAction(null);
-  }, [action, elements, updateElement]);
+  }, [action, elements, updateElement, selectedElementId]);
 
   useEffect(() => {
     window.addEventListener('mousemove', handleMouseMove);
@@ -407,3 +395,5 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
 });
 
 Canvas.displayName = "Canvas";
+
+    
