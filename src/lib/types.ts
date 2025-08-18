@@ -102,4 +102,5 @@ export interface Design {
   height: number;
   createdAt: string;
   updatedAt: string;
+  previewImageUrl?: string;
 }

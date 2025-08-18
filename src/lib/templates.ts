@@ -5,6 +5,7 @@ export const templates: Design[] = [
   {
     id: 'template-business-card-1',
     name: 'Modern Business Card',
+    previewImageUrl: 'https://placehold.co/400x500.png/111827/FFFFFF?text=Modern\\nBusiness+Card',
     pageSize: 'Business Card',
     orientation: 'landscape',
     width: 336,
@@ -116,6 +117,7 @@ export const templates: Design[] = [
   {
     id: 'template-ig-post-1',
     name: 'Product Promotion',
+    previewImageUrl: 'https://placehold.co/400x500.png/FFFFFF/000000?text=Product\\nPromotion',
     pageSize: 'Instagram Post',
     orientation: 'portrait',
     width: 1080,
@@ -192,6 +194,7 @@ export const templates: Design[] = [
   {
     id: 'template-poster-1',
     name: 'Event Poster',
+    previewImageUrl: 'https://placehold.co/400x500.png/F3F4F6/EA4335?text=Event\\nPoster',
     pageSize: 'A4',
     orientation: 'portrait',
     width: 794,
@@ -287,6 +290,7 @@ export const templates: Design[] = [
   {
     id: 'template-ig-story-1',
     name: 'Q&A Instagram Story',
+    previewImageUrl: 'https://placehold.co/400x500.png/A78BFA/FFFFFF?text=Q&A\\nStory',
     pageSize: 'Instagram Post',
     orientation: 'portrait',
     width: 1080,
@@ -379,6 +383,7 @@ export const templates: Design[] = [
   {
     id: 'template-resume-1',
     name: 'Minimalist Resume',
+    previewImageUrl: 'https://placehold.co/400x500.png/FFFFFF/34A853?text=Minimalist\\nResume',
     pageSize: 'A4',
     orientation: 'portrait',
     width: 794,
@@ -535,6 +540,7 @@ export const templates: Design[] = [
   {
     id: 'template-flyer-1',
     name: 'Grand Opening Flyer',
+    previewImageUrl: 'https://placehold.co/400x500.png/FBBC05/FFFFFF?text=Grand\\nOpening',
     pageSize: 'A4',
     orientation: 'portrait',
     width: 794,
@@ -592,6 +598,7 @@ export const templates: Design[] = [
   {
     id: 'template-certificate-1',
     name: 'Certificate of Achievement',
+    previewImageUrl: 'https://placehold.co/400x500.png/4285F4/FFFFFF?text=Certificate',
     pageSize: 'A4',
     orientation: 'landscape',
     width: 1123,
@@ -672,6 +679,7 @@ export const templates: Design[] = [
   {
     id: 'template-quote-1',
     name: 'Quote of the Day',
+    previewImageUrl: 'https://placehold.co/400x500.png/374151/FFFFFF?text=Quote\\nof the Day',
     pageSize: 'Instagram Post',
     orientation: 'portrait',
     width: 1080,

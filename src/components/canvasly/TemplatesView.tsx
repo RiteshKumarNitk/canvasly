@@ -30,11 +30,11 @@ export function TemplatesView({ onSelectTemplate, onBackToEditor }: TemplatesVie
             onClick={() => onSelectTemplate(template)}
           >
             <Image
-              src={`https://placehold.co/400x500.png?text=${encodeURIComponent(template.name)}`}
+              src={template.previewImageUrl || `https://placehold.co/400x500.png?text=${encodeURIComponent(template.name)}`}
               alt={template.name}
               width={400}
               height={500}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover bg-muted"
               data-ai-hint="template design"
             />
             <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200">
