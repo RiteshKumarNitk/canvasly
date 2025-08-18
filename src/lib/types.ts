@@ -19,6 +19,8 @@ interface BaseElement {
   borderWidth: number;
   borderColor: string;
   shadow: ShadowType;
+  scaleX: number;
+  scaleY: number;
 }
 
 export interface TextElement extends BaseElement {

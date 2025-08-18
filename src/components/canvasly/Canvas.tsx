@@ -15,7 +15,6 @@ interface CanvasProps {
   selectedElementId: string | null;
   setSelectedElementId: (id: string | null) => void;
   updateElement: (id: string, newProps: Partial<CanvasElement>, commit?: boolean) => void;
-  commitHistory: (design: any) => void;
   zoom: number;
   isDrawing: boolean;
   penColor: string;
@@ -136,7 +135,6 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
   selectedElementId,
   setSelectedElementId,
   updateElement,
-  commitHistory,
   zoom,
   isDrawing,
   penColor,
@@ -170,18 +168,21 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
 
     if (isDrawing) {
       const newDrawingId = crypto.randomUUID();
+      const maxZ = Math.max(-1, ...elements.map(el => el.zIndex)) + 1;
       const newElement: DrawingElement = {
         id: newDrawingId,
         type: 'drawing',
         x: -1000, y: -1000, width: 0, height: 0, // Positioned off-screen initially
         rotation: 0,
-        zIndex: Math.max(0, ...elements.map(el => el.zIndex)) + 1,
-        points: [{ x: mousePos.x, y: mousePos.y }],
+        zIndex: maxZ,
+        points: [{ x: mousePos.x, y: mousePos.y, pressure: e.pressure }],
         stroke: penColor,
         strokeWidth: penWidth,
         borderWidth: 0,
         borderColor: '#000000',
         shadow: 'none',
+        scaleX: 1,
+        scaleY: 1,
       }
       updateElement(newDrawingId, newElement, false);
       setAction({ type: 'draw', drawingId: newDrawingId, startX: mousePos.x, startY: mousePos.y, initialElement: newElement });
@@ -196,6 +197,8 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
         startY: mousePos.y,
         initialElement: el,
       });
+    } else {
+        setSelectedElementId(null);
     }
   };
   
@@ -241,7 +244,7 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
       if (!action.drawingId) return;
       const currentDrawing = elements.find(el => el.id === action.drawingId) as DrawingElement;
       if (currentDrawing) {
-        const newPoints = [...currentDrawing.points, { x: mousePos.x, y: mousePos.y }];
+        const newPoints = [...currentDrawing.points, { x: mousePos.x, y: mousePos.y, pressure: e.pressure }];
         updateElement(action.drawingId, { points: newPoints }, false);
       }
       return;
@@ -312,11 +315,15 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
   }, [action, elements, updateElement, selectedElementId]);
 
   useEffect(() => {
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', handleMouseUp);
+    const handleGlobalMouseMove = (e: MouseEvent) => handleMouseMove(e);
+    const handleGlobalMouseUp = () => handleMouseUp();
+    
+    window.addEventListener('mousemove', handleGlobalMouseMove);
+    window.addEventListener('mouseup', handleGlobalMouseUp);
+    
     return () => {
-        window.removeEventListener('mousemove', handleMouseMove);
-        window.removeEventListener('mouseup', handleMouseUp);
+        window.removeEventListener('mousemove', handleGlobalMouseMove);
+        window.removeEventListener('mouseup', handleGlobalMouseUp);
     };
   }, [handleMouseMove, handleMouseUp]);
   
@@ -342,11 +349,7 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
       <div 
         ref={a4SheetRef} 
         className="w-full h-full relative"
-        onMouseDown={(e) => {
-            if(e.target === e.currentTarget) {
-                setSelectedElementId(null);
-            }
-        }}
+        onMouseDown={handleMouseDown}
         onClick={handleCanvasClick}
         style={{ cursor: canvasCursor }}
       >
@@ -368,14 +371,14 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
               left: `${el.x}px`,
               width: `${el.width}px`,
               height: el.type === 'line' ? `${(el as LineElement).strokeWidth}px` : `${el.height}px`,
-              transform: `rotate(${el.rotation}deg)`,
+              transform: `rotate(${el.rotation}deg) scale(${el.scaleX}, ${el.scaleY})`,
               transformOrigin: 'center center',
               zIndex: el.zIndex,
               cursor: isDrawing ? 'crosshair' : 'move',
             }}
           >
             {renderElementContent(el)}
-             {selectedElementId === el.id && (
+             {selectedElementId === el.id && !isDrawing && (
                 <>
                    <div 
                     className="absolute -top-8 left-1/2 -translate-x-1/2 p-1 cursor-[grab] bg-white rounded-full shadow-md"
@@ -395,5 +398,3 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
 });
 
 Canvas.displayName = "Canvas";
-
-    

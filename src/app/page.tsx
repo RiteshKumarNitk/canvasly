@@ -241,6 +241,8 @@ export default function Home() {
       borderWidth: 0,
       borderColor: '#000000',
       shadow: 'none',
+      scaleX: 1,
+      scaleY: 1,
       ...props
     };
 
@@ -522,7 +524,8 @@ export default function Home() {
                     <SidebarTrigger />
                     <Input 
                         value={currentDesign.name} 
-                        onChange={(e) => setDesign(d => ({ ...d, name: e.target.value }))}
+                        onChange={(e) => setDesign(d => ({ ...d, name: e.target.value }), false)}
+                        onBlur={() => setDesign(d => ({...d}), true)}
                         className="text-lg font-semibold border-none focus-visible:ring-0 shadow-none bg-transparent"
                     />
                 </div>
@@ -583,7 +586,6 @@ export default function Home() {
                         selectedElementId={selectedElementId}
                         setSelectedElementId={setSelectedElementId}
                         updateElement={updateElement}
-                        commitHistory={updateHistory}
                         zoom={zoom}
                         isDrawing={isDrawing}
                         penColor={penColor}
@@ -631,5 +633,3 @@ export default function Home() {
     </>
   );
 }
-
-    
