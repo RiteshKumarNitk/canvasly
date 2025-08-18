@@ -14,14 +14,15 @@ import { db } from "@/lib/firebase";
 import html2canvas from 'html2canvas';
 import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, useSidebar } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
-import { Download, Undo, Redo, Save, FolderOpen, RotateCw, Type, RectangleHorizontal, Circle, Triangle, Star, Image as ImageIcon, Sparkles, Plus, Trash2, Pencil, GripVertical, Minus, ArrowRight, Pentagon, Table, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, FileText, Brush, Shapes } from 'lucide-react';
+import { Download, Undo, Redo, Save, FolderOpen, RotateCw, Type, RectangleHorizontal, Circle, Triangle, Star, Image as ImageIcon, Sparkles, Plus, Trash2, Pencil, GripVertical, Minus, ArrowRight, Pentagon, Table, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, FileText, Brush, Shapes, MessageSquareQuote, ChevronsUpDown } from 'lucide-react';
 import { Canvas } from '@/components/canvasly/Canvas';
 import { PropertiesPanel } from '@/components/canvasly/PropertiesPanel';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import { SlidersHorizontal } from 'lucide-react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Separator } from '@/components/ui/separator';
 
 type PageSize = 'A4' | 'A3' | 'Letter';
 
@@ -51,15 +52,6 @@ const createNewDesign = (): DesignState => ({
   height: PAGE_DIMENSIONS.A4.height,
 });
 
-const SidebarToggleButton = () => {
-    const { toggleSidebar } = useSidebar();
-    return (
-        <Button variant="ghost" size="icon" onClick={toggleSidebar} className="h-8 w-8">
-            <GripVertical />
-        </Button>
-    )
-}
-
 export default function Home() {
   const [history, setHistory] = useState<DesignState[]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
@@ -69,7 +61,6 @@ export default function Home() {
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [isLoadDialogOpen, setIsLoadDialogOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [activeTool, setActiveTool] = useState<'elements' | 'tools'>('elements');
   const [zoom, setZoom] = useState(1);
   const { toast } = useToast();
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -163,7 +154,6 @@ export default function Home() {
   const handleExport = useCallback((format: 'png' | 'jpeg') => {
     setSelectedElementId(null);
 
-    // Use a short timeout to allow the UI to update (deselect element) before capturing
     setTimeout(() => {
         if (canvasRef.current) {
           const { id: toastId, update } = toast({
@@ -302,10 +292,8 @@ export default function Home() {
     setElements(prev => {
         const index = prev.findIndex(el => el.id === id);
         if (index === -1) {
-            // Element not found, create it
-            return [...prev, {id, ...newProps} as CanvasElement];
+            return prev;
         }
-        // Element found, update it
         return prev.map(el => (el.id === id ? { ...el, ...newProps } : el));
     });
   }, [setElements]);
@@ -424,71 +412,89 @@ export default function Home() {
 
   if (!currentDesign) {
     return (
-        <div className="flex h-screen w-full items-center justify-center bg-background">
+        <div className="flex h-screen w-full items-center justify-center bg-gray-100">
             <p>Loading design...</p>
         </div>
     );
   }
+  
+  const CollapsibleSidebarSection = ({ title, icon, children }: { title: string, icon: React.ReactNode, children: React.ReactNode }) => (
+    <Collapsible defaultOpen>
+        <CollapsibleTrigger className="w-full">
+            <div className="flex items-center justify-between p-2 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700">
+                <div className="flex items-center gap-2 font-semibold">
+                    {icon}
+                    <span>{title}</span>
+                </div>
+                <ChevronsUpDown className="h-4 w-4" />
+            </div>
+        </CollapsibleTrigger>
+        <CollapsibleContent className="p-2 space-y-2">
+            {children}
+        </CollapsibleContent>
+    </Collapsible>
+);
 
   return (
     <>
       <SidebarProvider>
-        <div className="flex h-screen w-full bg-background font-body text-foreground">
-          <div className="flex-col border-r bg-card hidden md:flex">
-             <SidebarMenu className="p-2">
-                 <SidebarMenuItem>
-                     <SidebarMenuButton onClick={() => setActiveTool('elements')} tooltip="Elements" isActive={activeTool === 'elements'}><RectangleHorizontal/></SidebarMenuButton>
-                 </SidebarMenuItem>
-                 <SidebarMenuItem>
-                     <SidebarMenuButton onClick={() => setActiveTool('tools')} tooltip="Tools" isActive={activeTool === 'tools'}><Pencil/></SidebarMenuButton>
-                 </SidebarMenuItem>
-             </SidebarMenu>
-          </div>
-          <Sidebar collapsible="icon" className="shadow-lg">
-            <SidebarHeader>
-                <h1 className="text-xl font-headline font-semibold text-primary px-2 group-data-[collapsible=icon]:hidden">{activeTool === 'elements' ? 'Elements' : 'Tools'}</h1>
+        <div className="flex h-screen w-full bg-muted/40 font-body text-foreground">
+          <Sidebar collapsible="icon" className="shadow-lg bg-card">
+            <SidebarHeader className="p-4">
+                <h1 className="text-2xl font-headline font-bold text-primary group-data-[collapsible=icon]:hidden">Canvasly</h1>
             </SidebarHeader>
-            <SidebarContent>
-                {activeTool === 'elements' && (
-                    <SidebarMenu>
+            <SidebarContent className="p-2">
+                <SidebarMenu>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton onClick={() => openAiDialog()} className="bg-purple-100 text-purple-700 hover:bg-purple-200 font-semibold" tooltip="Generate with AI"><Sparkles/><span>AI Generate</span></SidebarMenuButton>
+                    </SidebarMenuItem>
+                </SidebarMenu>
+                
+                <Separator className="my-4" />
+
+                <CollapsibleSidebarSection title="Text & Media" icon={<MessageSquareQuote className="h-5 w-5"/>}>
+                     <SidebarMenu>
                         <SidebarMenuItem>
-                            <SidebarMenuButton onClick={() => addElement('text')} tooltip="Add Text"><Type/><span>Text</span></SidebarMenuButton>
+                            <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => addElement('text')}><Type/><span>Text</span></Button>
                         </SidebarMenuItem>
                         <SidebarMenuItem>
-                            <SidebarMenuButton onClick={() => addElement('rect')} tooltip="Add Rectangle"><RectangleHorizontal/><span>Rectangle</span></SidebarMenuButton>
-                        </SidebarMenuItem>
-                        <SidebarMenuItem>
-                            <SidebarMenuButton onClick={() => addElement('circle')} tooltip="Add Circle"><Circle/><span>Circle</span></SidebarMenuButton>
-                        </SidebarMenuItem>
-                        <SidebarMenuItem>
-                            <SidebarMenuButton onClick={() => addElement('triangle')} tooltip="Add Triangle"><Triangle/><span>Triangle</span></SidebarMenuButton>
-                        </SidebarMenuItem>
-                         <SidebarMenuItem>
-                            <SidebarMenuButton onClick={() => addElement('star')} tooltip="Add Star"><Star/><span>Star</span></SidebarMenuButton>
-                        </SidebarMenuItem>
-                        <SidebarMenuItem>
-                            <SidebarMenuButton onClick={() => addElement('pentagon')} tooltip="Add Pentagon"><Pentagon/><span>Pentagon</span></SidebarMenuButton>
-                        </SidebarMenuItem>
-                        <SidebarMenuItem>
-                            <SidebarMenuButton onClick={() => addElement('image')} tooltip="Add Image"><ImageIcon/><span>Image</span></SidebarMenuButton>
-                        </SidebarMenuItem>
-                        <SidebarMenuItem>
-                            <SidebarMenuButton onClick={() => addElement('vector')} tooltip="Add Vector Graphic"><Shapes/><span>Vector</span></SidebarMenuButton>
-                        </SidebarMenuItem>
-                        <SidebarMenuItem>
-                            <SidebarMenuButton onClick={() => openAiDialog()} className="text-purple-500 hover:text-purple-500" tooltip="Generate with AI"><Sparkles/><span>AI Generate</span></SidebarMenuButton>
+                            <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => addElement('image')}><ImageIcon/><span>Image</span></Button>
                         </SidebarMenuItem>
                     </SidebarMenu>
-                )}
-                 {activeTool === 'tools' && (
+                </CollapsibleSidebarSection>
+                
+                 <CollapsibleSidebarSection title="Shapes" icon={<Shapes className="h-5 w-5"/>}>
+                     <SidebarMenu>
+                        <SidebarMenuItem>
+                            <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => addElement('rect')}><RectangleHorizontal/><span>Rectangle</span></Button>
+                        </SidebarMenuItem>
+                        <SidebarMenuItem>
+                            <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => addElement('circle')}><Circle/><span>Circle</span></Button>
+                        </SidebarMenuItem>
+                        <SidebarMenuItem>
+                            <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => addElement('triangle')}><Triangle/><span>Triangle</span></Button>
+                        </SidebarMenuItem>
+                         <SidebarMenuItem>
+                            <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => addElement('star')}><Star/><span>Star</span></Button>
+                        </SidebarMenuItem>
+                        <SidebarMenuItem>
+                           <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => addElement('pentagon')}><Pentagon/><span>Pentagon</span></Button>
+                        </SidebarMenuItem>
+                         <SidebarMenuItem>
+                            <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => addElement('vector')}><Brush/><span>Vector</span></Button>
+                        </SidebarMenuItem>
+                    </SidebarMenu>
+                </CollapsibleSidebarSection>
+
+                <CollapsibleSidebarSection title="Drawing Tools" icon={<Pencil className="h-5 w-5"/>}>
                     <SidebarMenu>
                          <SidebarMenuItem>
-                            <SidebarMenuButton onClick={() => addElement('line')} tooltip="Add Line"><Minus/><span>Line</span></SidebarMenuButton>
+                            <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => addElement('line')}><Minus/><span>Line</span></Button>
                         </SidebarMenuItem>
                         <Popover>
                             <PopoverTrigger asChild>
                                 <SidebarMenuItem>
-                                    <SidebarMenuButton tooltip="Pen Tool (P)" isActive={isDrawing}><Brush/><span>Pen</span></SidebarMenuButton>
+                                   <Button variant="ghost" className="w-full justify-start gap-2" data-active={isDrawing}><Brush/><span>Pen Tool (P)</span></Button>
                                 </SidebarMenuItem>
                             </PopoverTrigger>
                             <PopoverContent>
@@ -511,49 +517,33 @@ export default function Home() {
                                 </div>
                             </PopoverContent>
                         </Popover>
-                         <Popover>
-                            <PopoverTrigger asChild>
-                                <SidebarMenuItem>
-                                    <SidebarMenuButton tooltip="Add Table"><Table/><span>Table</span></SidebarMenuButton>
-                                </SidebarMenuItem>
-                            </PopoverTrigger>
-                            <PopoverContent>
-                                <div className="grid gap-4">
-                                    <h4 className="font-medium leading-none">Table Generator</h4>
-                                    <p className="text-sm text-muted-foreground">
-                                        Set the number of rows and columns for your table.
-                                    </p>
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="rows">Rows</Label>
-                                        <Input id="rows" type="number" defaultValue="3" />
-                                    </div>
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="cols">Columns</Label>
-                                        <Input id="cols" type="number" defaultValue="3" />
-                                    </div>
-                                    <Button>Create Table</Button>
-                                </div>
-                            </PopoverContent>
-                        </Popover>
                     </SidebarMenu>
-                )}
+                </CollapsibleSidebarSection>
             </SidebarContent>
           </Sidebar>
           
           <div className="flex flex-col flex-1">
             <header className="flex items-center justify-between p-2 border-b border-border bg-card shadow-sm z-20">
                 <div className="flex items-center gap-2">
-                    <SidebarToggleButton />
-                    <h2 className="font-semibold">{currentDesign.name}</h2>
+                    <SidebarTrigger />
+                    <Input 
+                        value={currentDesign.name} 
+                        onChange={(e) => setDesign(d => ({ ...d, name: e.target.value }))}
+                        className="text-lg font-semibold border-none focus-visible:ring-0 shadow-none"
+                    />
                 </div>
                  <div className="flex items-center gap-2">
                     <Button onClick={() => setZoom(z => Math.max(z - 0.1, 0.2))} variant="ghost" size="icon" className="h-8 w-8"><ZoomOut/></Button>
                     <span className="text-sm font-medium w-12 text-center">{Math.round(zoom * 100)}%</span>
                     <Button onClick={() => setZoom(z => Math.min(z + 0.1, 2))} variant="ghost" size="icon" className="h-8 w-8"><ZoomIn/></Button>
                  
-                    <Button onClick={undo} disabled={!canUndo} variant="ghost" size="icon" className="h-8 w-8"><Undo /></Button>
-                    <Button onClick={redo} disabled={!canRedo} variant="ghost" size="icon" className="h-8 w-8"><Redo /></Button>
+                    <Separator orientation="vertical" className="h-6 mx-2" />
+
+                    <Button onClick={undo} disabled={!canUndo} variant="ghost" size="icon" className="h-8 w-8" title="Undo (Cmd+Z)"><Undo /></Button>
+                    <Button onClick={redo} disabled={!canRedo} variant="ghost" size="icon" className="h-8 w-8" title="Redo (Cmd+Shift+Z)"><Redo /></Button>
                     
+                    <Separator orientation="vertical" className="h-6 mx-2" />
+
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon" className="h-8 w-8" title="Page Size">
@@ -570,11 +560,11 @@ export default function Home() {
                       </DropdownMenuContent>
                     </DropdownMenu>
 
-                    <Button onClick={() => setIsSaveDialogOpen(true)} variant="ghost" size="icon" className="h-8 w-8"><Save/></Button>
-                    <Button onClick={() => setIsLoadDialogOpen(true)} variant="ghost" size="icon" className="h-8 w-8"><FolderOpen/></Button>
+                    <Button onClick={() => setIsSaveDialogOpen(true)} variant="ghost" size="icon" className="h-8 w-8" title="Save Design"><Save/></Button>
+                    <Button onClick={() => setIsLoadDialogOpen(true)} variant="ghost" size="icon" className="h-8 w-8" title="Load Design"><FolderOpen/></Button>
                      <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                         <Button variant="outline" className="bg-primary text-primary-foreground hover:bg-primary/90 h-9">
+                         <Button className="bg-primary text-primary-foreground hover:bg-primary/90 h-9">
                             <Download className="mr-2 h-4 w-4" />
                             Export
                          </Button>
@@ -587,9 +577,8 @@ export default function Home() {
                 </div>
             </header>
             <main 
-                className="flex-1 relative bg-gray-200 dark:bg-gray-800 overflow-auto p-4 flex items-start justify-center"
+                className="flex-1 relative bg-muted/40 overflow-auto p-4 flex items-start justify-center"
                 onWheel={handleWheelZoom}
-                style={{ userSelect: 'none' }}
             >
                 <div className="flex flex-col items-center gap-4 py-4">
                     <Canvas
