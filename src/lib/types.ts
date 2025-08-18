@@ -90,6 +90,7 @@ export interface Page {
     elements: CanvasElement[];
     width: number;
     height: number;
+    backgroundColor: string;
 }
 
 export interface Design {
@@ -103,4 +104,7 @@ export interface Design {
   createdAt: string;
   updatedAt: string;
   previewImageUrl?: string;
+  backgroundColor?: string;
 }
+
+    

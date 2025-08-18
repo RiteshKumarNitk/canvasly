@@ -10,6 +10,7 @@ export const templates: Design[] = [
     orientation: 'landscape',
     width: 336,
     height: 192,
+    backgroundColor: '#111827',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     pages: [
@@ -17,23 +18,8 @@ export const templates: Design[] = [
         id: 'page-1',
         width: 336,
         height: 192,
+        backgroundColor: '#111827',
         elements: [
-          {
-            id: 'rect-bg',
-            type: 'rect',
-            x: 0,
-            y: 0,
-            width: 336,
-            height: 192,
-            backgroundColor: '#111827',
-            rotation: 0,
-            zIndex: 1,
-            borderWidth: 0,
-            borderColor: '#000000',
-            shadow: 'none',
-            scaleX: 1,
-            scaleY: 1,
-          },
           {
             id: 'circle-deco',
             type: 'circle',
@@ -122,6 +108,7 @@ export const templates: Design[] = [
     orientation: 'portrait',
     width: 1080,
     height: 1080,
+    backgroundColor: '#FFFFFF',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     pages: [
@@ -129,6 +116,7 @@ export const templates: Design[] = [
         id: 'page-1',
         width: 1080,
         height: 1080,
+        backgroundColor: '#FFFFFF',
         elements: [
           {
             id: 'image-product',
@@ -199,6 +187,7 @@ export const templates: Design[] = [
     orientation: 'portrait',
     width: 794,
     height: 1123,
+    backgroundColor: '#F3F4F6',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     pages: [
@@ -206,23 +195,8 @@ export const templates: Design[] = [
         id: 'page-1',
         width: 794,
         height: 1123,
+        backgroundColor: '#F3F4F6',
         elements: [
-           {
-            id: 'rect-bg-poster',
-            type: 'rect',
-            x: 0,
-            y: 0,
-            width: 794,
-            height: 1123,
-            backgroundColor: '#F3F4F6',
-            rotation: 0,
-            zIndex: 1,
-            borderWidth: 0,
-            borderColor: '#000000',
-            shadow: 'none',
-            scaleX: 1,
-            scaleY: 1,
-          },
           {
             id: 'text-main-event',
             type: 'text',
@@ -295,6 +269,7 @@ export const templates: Design[] = [
     orientation: 'portrait',
     width: 1080,
     height: 1920,
+    backgroundColor: '#FFFFFF',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     pages: [
@@ -302,6 +277,7 @@ export const templates: Design[] = [
         id: 'page-1',
         width: 1080,
         height: 1920,
+        backgroundColor: '#FFFFFF',
         elements: [
           {
             id: 'image-bg-story',
@@ -388,6 +364,7 @@ export const templates: Design[] = [
     orientation: 'portrait',
     width: 794,
     height: 1123,
+    backgroundColor: '#FFFFFF',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     pages: [
@@ -395,6 +372,7 @@ export const templates: Design[] = [
         id: 'page-1',
         width: 794,
         height: 1123,
+        backgroundColor: '#FFFFFF',
         elements: [
           {
             id: 'text-resume-name',
@@ -545,6 +523,7 @@ export const templates: Design[] = [
     orientation: 'portrait',
     width: 794,
     height: 1123,
+    backgroundColor: '#FBBC05',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     pages: [
@@ -552,14 +531,8 @@ export const templates: Design[] = [
         id: 'page-1',
         width: 794,
         height: 1123,
+        backgroundColor: '#FBBC05',
         elements: [
-            {
-                id: 'rect-flyer-bg',
-                type: 'rect',
-                x: 0, y: 0, width: 794, height: 1123,
-                backgroundColor: '#FBBC05',
-                rotation: 0, zIndex: 1, borderWidth: 0, borderColor: '#000', shadow: 'none', scaleX: 1, scaleY: 1,
-            },
             {
                 id: 'text-grand-opening',
                 type: 'text',
@@ -603,6 +576,7 @@ export const templates: Design[] = [
     orientation: 'landscape',
     width: 1123,
     height: 794,
+    backgroundColor: '#FFFFFF',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     pages: [
@@ -610,6 +584,7 @@ export const templates: Design[] = [
         id: 'page-1',
         width: 1123,
         height: 794,
+        backgroundColor: '#FFFFFF',
         elements: [
             {
                 id: 'rect-cert-border',
@@ -684,6 +659,7 @@ export const templates: Design[] = [
     orientation: 'portrait',
     width: 1080,
     height: 1080,
+    backgroundColor: '#FFFFFF',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     pages: [
@@ -691,6 +667,7 @@ export const templates: Design[] = [
         id: 'page-1',
         width: 1080,
         height: 1080,
+        backgroundColor: '#FFFFFF',
         elements: [
           {
             id: 'image-quote-bg',
@@ -770,3 +747,5 @@ export const templates: Design[] = [
     ],
   },
 ];
+
+    

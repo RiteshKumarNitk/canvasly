@@ -35,7 +35,7 @@ const PAGE_DIMENSIONS = {
   'Instagram Post': { width: 1080, height: 1080 },
 }
 
-type DesignState = {
+export type DesignState = {
   id: string | null;
   name: string;
   elements: CanvasElement[];
@@ -43,6 +43,7 @@ type DesignState = {
   orientation: PageOrientation;
   width: number;
   height: number;
+  backgroundColor: string;
 }
 
 const createNewDesign = (): DesignState => ({
@@ -53,6 +54,7 @@ const createNewDesign = (): DesignState => ({
   orientation: 'portrait',
   width: PAGE_DIMENSIONS.A4.width,
   height: PAGE_DIMENSIONS.A4.height,
+  backgroundColor: '#FFFFFF',
 });
 
 export default function Home() {
@@ -205,7 +207,7 @@ export default function Home() {
           html2canvas(canvasRef.current, {
             useCORS: true,
             scale: 3, 
-            backgroundColor: '#ffffff',
+            backgroundColor: currentDesign.backgroundColor,
             logging: false
           }).then(canvas => {
             const link = document.createElement('a');
@@ -219,7 +221,7 @@ export default function Home() {
           });
         }
     }, 100);
-  }, [currentDesign?.name, toast]);
+  }, [currentDesign?.name, currentDesign?.backgroundColor, toast]);
   
 
   const addElement = useCallback((type: ElementType, props: Partial<CanvasElement> = {}) => {
@@ -367,6 +369,7 @@ export default function Home() {
         elements: currentDesign.elements,
         width: currentDesign.width,
         height: currentDesign.height,
+        backgroundColor: currentDesign.backgroundColor,
     }
     const designToSave: Design = {
       id,
@@ -378,6 +381,7 @@ export default function Home() {
       height: currentDesign.height,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
+      backgroundColor: currentDesign.backgroundColor,
     };
 
     try {
@@ -395,7 +399,7 @@ export default function Home() {
 
   const loadDesign = (design: Design) => {
     const firstPage = design.pages?.[0];
-    const newDesignState = {
+    const newDesignState: DesignState = {
       id: design.id,
       name: design.name,
       elements: firstPage?.elements || [],
@@ -403,6 +407,7 @@ export default function Home() {
       pageSize: design.pageSize || 'A4',
       width: design.width || PAGE_DIMENSIONS.A4.width,
       height: design.height || PAGE_DIMENSIONS.A4.height,
+      backgroundColor: firstPage?.backgroundColor || design.backgroundColor || '#FFFFFF',
     };
     setHistory([newDesignState]);
     setHistoryIndex(0);
@@ -603,6 +608,7 @@ export default function Home() {
                         setSelectedElementId={setSelectedElementId}
                         updateElement={updateElement}
                         zoom={zoom}
+                        backgroundColor={currentDesign.backgroundColor}
                     />
                 </div>
               ) : (
@@ -615,7 +621,7 @@ export default function Home() {
             </main>
           </div>
 
-          {currentView === 'editor' && selectedElement && (
+          {currentView === 'editor' && (
             <PropertiesPanel
                 element={selectedElement}
                 updateElement={updateElement}
@@ -623,6 +629,8 @@ export default function Home() {
                 bringToFront={bringToFront}
                 sendToBack={sendToBack}
                 flipElement={flipElement}
+                pageBackgroundColor={currentDesign.backgroundColor}
+                setPageBackgroundColor={(color) => setDesign(d => ({ ...d, backgroundColor: color }))}
             />
           )}
 
@@ -649,6 +657,8 @@ export default function Home() {
     </>
   );
 }
+
+    
 
     
 

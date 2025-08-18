@@ -14,6 +14,7 @@ interface CanvasProps {
   setSelectedElementId: (id: string | null) => void;
   updateElement: (id: string, newProps: Partial<CanvasElement>, commit?: boolean) => void;
   zoom: number;
+  backgroundColor: string;
 }
 
 const shadowClasses = {
@@ -132,6 +133,7 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
   setSelectedElementId,
   updateElement,
   zoom,
+  backgroundColor,
 }, ref) => {
   const [action, setAction] = useState<{
       type: 'move' | 'resize' | 'rotate';
@@ -278,11 +280,12 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
   return (
     <div
       ref={ref}
-      className="a4-canvas bg-white shadow-lg origin-top"
+      className="a4-canvas shadow-lg origin-top"
       style={{ 
           width: `${width}px`, 
           height: `${height}px`,
           transform: `scale(${zoom})`,
+          backgroundColor: backgroundColor,
        }}
     >
       <div 
@@ -341,4 +344,5 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
 
 Canvas.displayName = "Canvas";
 
+    
     

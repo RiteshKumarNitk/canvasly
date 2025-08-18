@@ -21,6 +21,8 @@ interface PropertiesPanelProps {
   bringToFront: (id: string) => void;
   sendToBack: (id: string) => void;
   flipElement: (id: string, axis: 'x' | 'y') => void;
+  pageBackgroundColor: string;
+  setPageBackgroundColor: (color: string) => void;
 }
 
 function PropertyInput({ label, ...props }: { label: string } & React.ComponentProps<typeof Input>) {
@@ -68,6 +70,8 @@ export function PropertiesPanel({
     bringToFront, 
     sendToBack,
     flipElement,
+    pageBackgroundColor,
+    setPageBackgroundColor,
 }: PropertiesPanelProps) {
   const { toast } = useToast();
   const svgFileInputRef = React.useRef<HTMLInputElement>(null);
@@ -128,7 +132,7 @@ export function PropertiesPanel({
     <aside className="w-80 bg-card border-l border-border flex flex-col z-10">
       <h2 className="text-lg font-headline font-semibold text-center p-4 border-b">Properties</h2>
       <div className="flex-1 space-y-2 overflow-y-auto px-4">
-       {element && (
+       {element ? (
          <>
             <CollapsibleSection title="Arrange">
                 <div className="grid grid-cols-2 gap-2">
@@ -242,6 +246,17 @@ export function PropertiesPanel({
                 </CollapsibleSection>
             )}
          </>
+       ) : (
+        <CollapsibleSection title="Page Properties">
+            <PropertyInput 
+                label="Background" 
+                name="pageBackgroundColor" 
+                value={pageBackgroundColor} 
+                onChange={(e) => setPageBackgroundColor(e.target.value)} 
+                type="color" 
+                className="p-1" 
+            />
+        </CollapsibleSection>
        )}
       </div>
 
