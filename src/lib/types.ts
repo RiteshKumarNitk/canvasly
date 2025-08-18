@@ -71,7 +71,7 @@ export interface ImageElement extends BaseElement {
 
 export interface DrawingElement extends BaseElement {
   type: 'drawing';
-  points: { x: number; y: number }[];
+  points: { x: number; y: number; pressure?: number }[];
   stroke: string;
   strokeWidth: number;
 }

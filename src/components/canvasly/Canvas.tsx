@@ -102,6 +102,7 @@ function renderElementContent(el: CanvasElement) {
       );
     case 'drawing':
       const drawingEl = el as DrawingElement;
+       if (!drawingEl.points || drawingEl.points.length === 0) return null;
       const pathData = getSvgPathFromStroke(
         getStroke(drawingEl.points, {
           size: drawingEl.strokeWidth,
@@ -241,13 +242,15 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
     const dy = mousePos.y - action.startY;
     
     if (action.type === 'draw') {
-      if (!action.drawingId) return;
-      const currentDrawing = elements.find(el => el.id === action.drawingId) as DrawingElement;
-      if (currentDrawing) {
-        const newPoints = [...currentDrawing.points, { x: mousePos.x, y: mousePos.y, pressure: e.pressure }];
-        updateElement(action.drawingId, { points: newPoints }, false);
-      }
-      return;
+        if (!action.drawingId) return;
+        
+        const currentDrawing = (elements.find(el => el.id === action.drawingId) || action.initialElement) as DrawingElement;
+
+        if (currentDrawing) {
+            const newPoints = [...currentDrawing.points, { x: mousePos.x, y: mousePos.y, pressure: e.pressure }];
+            updateElement(action.drawingId, { ...currentDrawing, points: newPoints }, false);
+        }
+        return;
     }
     
     const selectedId = selectedElementId;
@@ -288,6 +291,7 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
     if (action) {
       if (action.type === 'draw' && action.drawingId) {
         const currentDrawing = elements.find(el => el.id === action.drawingId) as DrawingElement;
+
         if (currentDrawing && currentDrawing.points.length > 1) {
           const minX = Math.min(...currentDrawing.points.map(p => p.x));
           const minY = Math.min(...currentDrawing.points.map(p => p.y));
@@ -299,10 +303,11 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
             y: minY,
             width: maxX - minX,
             height: maxY - minY,
-            points: currentDrawing.points.map(p => ({ x: p.x - minX, y: p.y - minY }))
+            points: currentDrawing.points.map(p => ({ x: p.x - minX, y: p.y - minY, pressure: p.pressure }))
           }, true); // Commit history after drawing is finished
         } else if (currentDrawing) {
-           updateElement(action.drawingId, { ...currentDrawing, x: -1000 }, true);
+           // This is a click, not a drag, so remove the temporary drawing element.
+           updateElement(action.drawingId, { x: -1000 }, true);
         }
       } else if (selectedElementId) {
         const finalElement = elements.find(el => el.id === selectedElementId);
@@ -355,11 +360,14 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
       >
         <svg style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
            <defs />
-           {elements.filter(el => el.type === 'drawing').sort((a,b) => a.zIndex - b.zIndex).map(el => (
-             <g key={el.id} transform={`translate(${el.x}, ${el.y}) rotate(${el.rotation} ${el.width/2} ${el.height/2})`}>
-              {renderElementContent(el)}
-             </g>
-           ))}
+           {elements.filter(el => el.type === 'drawing').sort((a,b) => a.zIndex - b.zIndex).map(el => {
+              if (el.x === -1000) return null; // Don't render dummy elements
+              return (
+                 <g key={el.id} transform={`translate(${el.x}, ${el.y}) rotate(${el.rotation} ${el.width/2} ${el.height/2})`}>
+                  {renderElementContent(el)}
+                 </g>
+              )
+           })}
         </svg>
         {elements.filter(el => el.type !== 'drawing').sort((a,b) => a.zIndex - b.zIndex).map(el => (
           <div
