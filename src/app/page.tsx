@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import type { CanvasElement, ElementType, Design, Page, PageOrientation, DrawingElement } from '@/lib/types';
+import type { CanvasElement, ElementType, Design, Page, PageOrientation, DrawingElement, VectorElement } from '@/lib/types';
 import { useHotkeys } from '@/hooks/use-hotkeys';
 import { useToast } from '@/hooks/use-toast';
 import { AiImageDialog } from '@/components/canvasly/AiImageDialog';
@@ -14,7 +14,7 @@ import { db } from "@/lib/firebase";
 import html2canvas from 'html2canvas';
 import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, useSidebar } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
-import { Download, Undo, Redo, Save, FolderOpen, RotateCw, Type, RectangleHorizontal, Circle, Triangle, Star, Image as ImageIcon, Sparkles, Plus, Trash2, Pencil, GripVertical, Minus, ArrowRight, Pentagon, Table, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, FileText, Brush, Shapes, MessageSquareQuote, ChevronsUpDown } from 'lucide-react';
+import { Download, Undo, Redo, Save, FolderOpen, RotateCw, Type, RectangleHorizontal, Circle, Triangle, Star, Image as ImageIcon, Sparkles, Plus, Trash2, Pencil, GripVertical, Minus, ArrowRight, Pentagon, Table, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, FileText, Brush, Shapes, MessageSquareQuote, ChevronsUpDown, Gem } from 'lucide-react';
 import { Canvas } from '@/components/canvasly/Canvas';
 import { PropertiesPanel } from '@/components/canvasly/PropertiesPanel';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -150,34 +150,6 @@ export default function Home() {
       deleteElement(selectedElementId);
     }
   }, [selectedElementId, deleteElement]);
-
-  const handleExport = useCallback((format: 'png' | 'jpeg') => {
-    setSelectedElementId(null);
-
-    setTimeout(() => {
-        if (canvasRef.current) {
-          const { id: toastId, update } = toast({
-            title: "Exporting Design",
-            description: "Preparing your design for download...",
-          });
-          html2canvas(canvasRef.current, {
-            useCORS: true,
-            scale: 3, 
-            backgroundColor: '#ffffff',
-            logging: false
-          }).then(canvas => {
-            const link = document.createElement('a');
-            link.download = `${currentDesign.name.replace(/\s+/g, '-') || 'design'}.${format}`;
-            link.href = canvas.toDataURL(`image/${format}`, 1.0);
-            link.click();
-            update({ id: toastId, title: "Export Successful!", description: "Your design has been downloaded." });
-          }).catch(err => {
-            console.error("Export failed", err);
-            update({ id: toastId, variant: "destructive", title: "Export Failed", description: "Could not export your design." });
-          });
-        }
-    }, 100);
-  }, [currentDesign?.name, toast]);
   
   const copySelectedElement = useCallback(() => {
     const selectedElement = currentDesign?.elements.find(el => el.id === selectedElementId);
@@ -216,6 +188,35 @@ export default function Home() {
     ['p', () => setIsDrawing(d => !d)],
     ['v', () => setIsDrawing(false)],
   ]);
+  
+  const handleExport = useCallback((format: 'png' | 'jpeg') => {
+    setSelectedElementId(null);
+
+    setTimeout(() => {
+        if (canvasRef.current) {
+          const { id: toastId, update } = toast({
+            title: "Exporting Design",
+            description: "Preparing your design for download...",
+          });
+          html2canvas(canvasRef.current, {
+            useCORS: true,
+            scale: 3, 
+            backgroundColor: '#ffffff',
+            logging: false
+          }).then(canvas => {
+            const link = document.createElement('a');
+            link.download = `${currentDesign.name.replace(/\s+/g, '-') || 'design'}.${format}`;
+            link.href = canvas.toDataURL(`image/${format}`, 1.0);
+            link.click();
+            update({ id: toastId, title: "Export Successful!", description: "Your design has been downloaded." });
+          }).catch(err => {
+            console.error("Export failed", err);
+            update({ id: toastId, variant: "destructive", title: "Export Failed", description: "Could not export your design." });
+          });
+        }
+    }, 100);
+  }, [currentDesign?.name, toast]);
+  
 
   const addElement = useCallback((type: ElementType, props: Partial<CanvasElement> = {}) => {
     const maxZ = Math.max(0, ...currentDesign.elements.map(el => el.zIndex));
@@ -238,6 +239,7 @@ export default function Home() {
         case 'text':
             newElement = {
                 ...newElement,
+                type: 'text',
                 text: 'Hello World',
                 fontSize: 24,
                 fontFamily: 'Roboto',
@@ -421,7 +423,7 @@ export default function Home() {
   const CollapsibleSidebarSection = ({ title, icon, children }: { title: string, icon: React.ReactNode, children: React.ReactNode }) => (
     <Collapsible defaultOpen>
         <CollapsibleTrigger className="w-full">
-            <div className="flex items-center justify-between p-2 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700">
+            <div className="flex items-center justify-between p-2 rounded-lg hover:bg-sidebar-accent dark:hover:bg-gray-700">
                 <div className="flex items-center gap-2 font-semibold">
                     {icon}
                     <span>{title}</span>
@@ -481,7 +483,7 @@ export default function Home() {
                            <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => addElement('pentagon')}><Pentagon/><span>Pentagon</span></Button>
                         </SidebarMenuItem>
                          <SidebarMenuItem>
-                            <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => addElement('vector')}><Brush/><span>Vector</span></Button>
+                            <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => addElement('vector')}><Gem/><span>Vector</span></Button>
                         </SidebarMenuItem>
                     </SidebarMenu>
                 </CollapsibleSidebarSection>
@@ -491,32 +493,32 @@ export default function Home() {
                          <SidebarMenuItem>
                             <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => addElement('line')}><Minus/><span>Line</span></Button>
                         </SidebarMenuItem>
-                        <Popover>
-                            <PopoverTrigger asChild>
-                                <SidebarMenuItem>
+                         <SidebarMenuItem>
+                            <Popover>
+                                <PopoverTrigger asChild>
                                    <Button variant="ghost" className="w-full justify-start gap-2" data-active={isDrawing}><Brush/><span>Pen Tool (P)</span></Button>
-                                </SidebarMenuItem>
-                            </PopoverTrigger>
-                            <PopoverContent>
-                                <div className="grid gap-4">
-                                    <h4 className="font-medium leading-none">Pen Tool</h4>
-                                    <p className="text-sm text-muted-foreground">
-                                        Click to activate, or press 'P'. Click again or press 'V' to deactivate.
-                                    </p>
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="pen-color">Color</Label>
-                                        <Input id="pen-color" type="color" value={penColor} onChange={(e) => setPenColor(e.target.value)} className="p-1"/>
+                                </PopoverTrigger>
+                                <PopoverContent>
+                                    <div className="grid gap-4">
+                                        <h4 className="font-medium leading-none">Pen Tool</h4>
+                                        <p className="text-sm text-muted-foreground">
+                                            Click to activate, or press 'P'. Click again or press 'V' to deactivate.
+                                        </p>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="pen-color">Color</Label>
+                                            <Input id="pen-color" type="color" value={penColor} onChange={(e) => setPenColor(e.target.value)} className="p-1"/>
+                                        </div>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="pen-width">Width ({penWidth}px)</Label>
+                                            <Input id="pen-width" type="range" min="1" max="50" value={penWidth} onChange={(e) => setPenWidth(Number(e.target.value))} />
+                                        </div>
+                                        <Button onClick={() => setIsDrawing(!isDrawing)} variant={isDrawing ? 'secondary' : 'default'}>
+                                            {isDrawing ? 'Deactivate Pen' : 'Activate Pen'}
+                                        </Button>
                                     </div>
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="pen-width">Width ({penWidth}px)</Label>
-                                        <Input id="pen-width" type="range" min="1" max="50" value={penWidth} onChange={(e) => setPenWidth(Number(e.target.value))} />
-                                    </div>
-                                    <Button onClick={() => setIsDrawing(!isDrawing)} variant={isDrawing ? 'secondary' : 'default'}>
-                                        {isDrawing ? 'Deactivate Pen' : 'Activate Pen'}
-                                    </Button>
-                                </div>
-                            </PopoverContent>
-                        </Popover>
+                                </PopoverContent>
+                            </Popover>
+                        </SidebarMenuItem>
                     </SidebarMenu>
                 </CollapsibleSidebarSection>
             </SidebarContent>
@@ -529,7 +531,7 @@ export default function Home() {
                     <Input 
                         value={currentDesign.name} 
                         onChange={(e) => setDesign(d => ({ ...d, name: e.target.value }))}
-                        className="text-lg font-semibold border-none focus-visible:ring-0 shadow-none"
+                        className="text-lg font-semibold border-none focus-visible:ring-0 shadow-none bg-transparent"
                     />
                 </div>
                  <div className="flex items-center gap-2">
@@ -577,7 +579,7 @@ export default function Home() {
                 </div>
             </header>
             <main 
-                className="flex-1 relative bg-muted/40 overflow-auto p-4 flex items-start justify-center"
+                className="flex-1 relative bg-muted overflow-auto p-4 flex items-start justify-center"
                 onWheel={handleWheelZoom}
             >
                 <div className="flex flex-col items-center gap-4 py-4">
