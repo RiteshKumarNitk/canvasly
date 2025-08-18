@@ -183,8 +183,8 @@ export default function Home() {
     ['Delete', deleteSelectedElement],
     ['mod+c', copySelectedElement],
     ['mod+v', pasteElement],
-    ['mod+=', (e) => {e.preventDefault(); setZoom(z => Math.min(z + 0.1, 2))}],
-    ['mod+-', (e) => {e.preventDefault(); setZoom(z => Math.max(z - 0.1, 0.2))}],
+    ['mod+=', (e) => {e.preventDefault(); setZoom(z => Math.min(z + 0.1, 2));}],
+    ['mod+-', (e) => {e.preventDefault(); setZoom(z => Math.max(z - 0.1, 0.2));}],
     ['p', () => setIsDrawing(d => !d)],
     ['v', () => setIsDrawing(false)],
   ]);
@@ -633,3 +633,5 @@ export default function Home() {
     </>
   );
 }
+
+    
