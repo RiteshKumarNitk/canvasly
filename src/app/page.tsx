@@ -412,6 +412,15 @@ export default function Home() {
     }
   }
 
+  const handleToggleDrawing = () => {
+    setIsDrawing(d => {
+        if (!d) {
+            setSelectedElementId(null); // Deselect elements when activating pen
+        }
+        return !d;
+    });
+  }
+
   if (!currentDesign) {
     return (
         <div className="flex h-screen w-full items-center justify-center bg-gray-100">
@@ -494,30 +503,7 @@ export default function Home() {
                             <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => addElement('line')}><Minus/><span>Line</span></Button>
                         </SidebarMenuItem>
                          <SidebarMenuItem>
-                            <Popover>
-                                <PopoverTrigger asChild>
-                                   <Button variant="ghost" className="w-full justify-start gap-2" data-active={isDrawing}><Brush/><span>Pen Tool (P)</span></Button>
-                                </PopoverTrigger>
-                                <PopoverContent>
-                                    <div className="grid gap-4">
-                                        <h4 className="font-medium leading-none">Pen Tool</h4>
-                                        <p className="text-sm text-muted-foreground">
-                                            Click to activate, or press 'P'. Click again or press 'V' to deactivate.
-                                        </p>
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="pen-color">Color</Label>
-                                            <Input id="pen-color" type="color" value={penColor} onChange={(e) => setPenColor(e.target.value)} className="p-1"/>
-                                        </div>
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="pen-width">Width ({penWidth}px)</Label>
-                                            <Input id="pen-width" type="range" min="1" max="50" value={penWidth} onChange={(e) => setPenWidth(Number(e.target.value))} />
-                                        </div>
-                                        <Button onClick={() => setIsDrawing(!isDrawing)} variant={isDrawing ? 'secondary' : 'default'}>
-                                            {isDrawing ? 'Deactivate Pen' : 'Activate Pen'}
-                                        </Button>
-                                    </div>
-                                </PopoverContent>
-                            </Popover>
+                             <Button variant="ghost" className="w-full justify-start gap-2" data-active={isDrawing} onClick={handleToggleDrawing}><Brush/><span>Pen Tool (P)</span></Button>
                         </SidebarMenuItem>
                     </SidebarMenu>
                 </CollapsibleSidebarSection>
@@ -600,13 +586,18 @@ export default function Home() {
             </main>
           </div>
 
-          {selectedElement && (
+          {(selectedElement || isDrawing) && (
             <PropertiesPanel
                 element={selectedElement}
                 updateElement={updateElement}
                 deleteElement={deleteElement}
                 bringToFront={bringToFront}
                 sendToBack={sendToBack}
+                isDrawing={isDrawing}
+                penColor={penColor}
+                setPenColor={setPenColor}
+                penWidth={penWidth}
+                setPenWidth={setPenWidth}
             />
           )}
 
@@ -633,5 +624,3 @@ export default function Home() {
     </>
   );
 }
-
-    
