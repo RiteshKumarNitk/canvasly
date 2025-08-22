@@ -527,7 +527,7 @@ export default function Home() {
           <div className="flex flex-col flex-1">
              <header className="flex h-14 items-center justify-between flex-wrap gap-y-2 p-2 border-b border-border bg-card shadow-sm z-20">
                 <div className="flex items-center gap-2">
-                    <SidebarTrigger className="md:hidden"/>
+                    <SidebarTrigger/>
                     {currentView === 'editor' ? (
                        <Input 
                             value={currentDesign.name} 
@@ -657,3 +657,5 @@ export default function Home() {
     </>
   );
 }
+
+    
