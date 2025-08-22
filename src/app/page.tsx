@@ -14,7 +14,7 @@ import { db } from "@/lib/firebase";
 import html2canvas from 'html2canvas';
 import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
-import { Download, Undo, Redo, Save, FolderOpen, RotateCw, Type, RectangleHorizontal, Circle, Triangle, Star, Image as ImageIcon, Sparkles, Plus, Trash2, Pencil, GripVertical, Minus, ArrowRight, Pentagon, Table, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, FileText, Brush, Shapes, MessageSquareQuote, ChevronsUpDown, Gem, FlipHorizontal, FlipVertical, LayoutTemplate, PanelLeft } from 'lucide-react';
+import { Download, Undo, Redo, Save, FolderOpen, RotateCw, Type, RectangleHorizontal, Circle, Triangle, Star, Image as ImageIcon, Sparkles, Plus, Trash2, Pencil, GripVertical, Minus, ArrowRight, Pentagon, Table, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, FileText, Brush, Shapes, MessageSquareQuote, ChevronsUpDown, Gem, FlipHorizontal, FlipVertical, LayoutTemplate, PanelLeft, Upload } from 'lucide-react';
 import { Canvas } from '@/components/canvasly/Canvas';
 import { EditorToolbar } from '@/components/canvasly/EditorToolbar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -71,6 +71,7 @@ export default function Home() {
   const [zoom, setZoom] = useState(1);
   const { toast } = useToast();
   const canvasRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [currentView, setCurrentView] = useState<'editor' | 'templates'>('editor');
 
 
@@ -225,6 +226,31 @@ export default function Home() {
     }, 100);
   }, [currentDesign?.name, currentDesign?.backgroundColor, toast]);
   
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        if (event.target?.result) {
+          const src = event.target.result as string;
+          const img = new window.Image();
+          img.onload = () => {
+            const ratio = Math.min(300 / img.width, 200 / img.height);
+            addElement('image', {
+              src,
+              'data-ai-hint': 'uploaded image',
+              x: (currentDesign.width / 2) - (img.width * ratio / 2),
+              y: (currentDesign.height / 2) - (img.height * ratio / 2),
+              width: img.width * ratio,
+              height: img.height * ratio,
+            });
+          };
+          img.src = src;
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const addElement = useCallback((type: ElementType, props: Partial<CanvasElement> = {}) => {
     const maxZ = Math.max(0, ...currentDesign.elements.map(el => el.zIndex));
@@ -527,8 +553,12 @@ export default function Home() {
                         <SidebarMenuItem>
                             <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => addElement('text')}><Type/><span>Text</span></Button>
                         </SidebarMenuItem>
+                         <SidebarMenuItem>
+                           <input type="file" ref={fileInputRef} onChange={handleImageUpload} accept="image/*" className="hidden" />
+                           <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => fileInputRef.current?.click()}><Upload/><span>Upload</span></Button>
+                        </SidebarMenuItem>
                         <SidebarMenuItem>
-                            <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => addElement('image')}><ImageIcon/><span>Image</span></Button>
+                            <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => addElement('image')}><ImageIcon/><span>Placeholder</span></Button>
                         </SidebarMenuItem>
                     </SidebarMenu>
                 </CollapsibleSidebarSection>
@@ -695,3 +725,5 @@ export default function Home() {
     </>
   );
 }
+
+    
