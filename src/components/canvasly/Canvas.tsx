@@ -295,6 +295,7 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
   }, [handleMouseMove, handleMouseUp]);
   
   const handleCanvasClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    e.stopPropagation();
     if (e.target === e.currentTarget) {
         setSelectedElementId(null);
         if (editingElementId) {
