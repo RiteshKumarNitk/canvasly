@@ -1,10 +1,10 @@
 
 "use client";
 
-import type { CanvasElement, ShadowType, FontFamily, TextAlign, TextElement, LineElement, VectorElement } from '@/lib/types';
+import type { CanvasElement, ShadowType, FontFamily, TextAlign, TextElement, LineElement, VectorElement, ImageElement } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Trash2, ArrowUpFromLine, ArrowDownToLine, FlipHorizontal, FlipVertical, AlignLeft, AlignCenter, AlignRight, Palette, Blend, AlignHorizontalDistributeCenter, AlignVerticalDistributeCenter, AlignHorizontalJustifyStart, AlignHorizontalJustifyEnd, AlignVerticalJustifyStart, AlignVerticalJustifyEnd, Radius } from 'lucide-react';
+import { Trash2, ArrowUpFromLine, ArrowDownToLine, FlipHorizontal, FlipVertical, AlignLeft, AlignCenter, AlignRight, Palette, Blend, AlignHorizontalDistributeCenter, AlignVerticalDistributeCenter, AlignHorizontalJustifyStart, AlignHorizontalJustifyEnd, AlignVerticalJustifyStart, AlignVerticalJustifyEnd, Radius, Upload } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Separator } from '@/components/ui/separator';
@@ -19,6 +19,7 @@ interface EditorToolbarProps {
   sendToBack: (id: string) => void;
   flipElement: (id: string, axis: 'x' | 'y') => void;
   alignElement: (id: string, alignment: 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom') => void;
+  onReplaceImage: () => void;
   pageBackgroundColor: string;
   setPageBackgroundColor: (color: string) => void;
 }
@@ -48,6 +49,7 @@ export function EditorToolbar({
     sendToBack,
     flipElement,
     alignElement,
+    onReplaceImage,
     pageBackgroundColor,
     setPageBackgroundColor,
 }: EditorToolbarProps) {
@@ -70,6 +72,7 @@ export function EditorToolbar({
   }
 
   const textElement = element.type === 'text' ? element as TextElement : null;
+  const imageElement = element.type === 'image' ? element as ImageElement : null;
   const shapeElement = ['rect', 'circle', 'triangle', 'star', 'pentagon', 'vector'].includes(element.type);
   const hasBorder = !['line', 'vector'].includes(element.type);
   const hasBorderRadius = ['rect', 'image'].includes(element.type);
@@ -114,6 +117,13 @@ export function EditorToolbar({
             </>
         )}
         
+        {imageElement && (
+             <>
+                <Button variant="outline" size="sm" onClick={onReplaceImage} className="h-8"><Upload className="mr-2 h-4 w-4" /> Replace Image</Button>
+                <Separator orientation="vertical" className="h-6" />
+            </>
+        )}
+
         {shapeElement && 'backgroundColor' in element && (
              <Input
                 type="color"
@@ -237,5 +247,3 @@ export function EditorToolbar({
     </div>
   );
 }
-
-    
