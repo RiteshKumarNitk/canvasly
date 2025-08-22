@@ -613,7 +613,6 @@ export default function Home() {
             <main 
                 className="flex-1 relative bg-muted overflow-auto p-4"
                 onWheel={currentView === 'editor' ? handleWheelZoom : undefined}
-                onClick={(e) => { e.stopPropagation(); setSelectedElementId(null) }}
             >
               {currentView === 'editor' ? (
                 <div className="flex flex-col items-center gap-4 py-4">

@@ -294,16 +294,6 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
     };
   }, [handleMouseMove, handleMouseUp]);
   
-  const handleCanvasClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    e.stopPropagation();
-    if (e.target === e.currentTarget) {
-        setSelectedElementId(null);
-        if (editingElementId) {
-          setEditingElementId(null);
-        }
-    }
-  };
-  
   const selectedElement = elements.find(el => el.id === selectedElementId);
   const canvasCursor = 'default';
 
@@ -337,8 +327,7 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
       <div 
         ref={a4SheetRef} 
         className="w-full h-full relative"
-        onMouseDown={handleMouseDown}
-        onClick={handleCanvasClick}
+        onMouseDown={(e) => handleMouseDown(e)}
         style={{ cursor: canvasCursor }}
       >
         <svg style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
