@@ -623,7 +623,7 @@ export default function Home() {
           </div>
 
           {currentView === 'editor' && (
-            <div className="hidden lg:block">
+            <div className="hidden md:block">
               <PropertiesPanel
                   element={selectedElement}
                   updateElement={updateElement}
@@ -660,5 +660,3 @@ export default function Home() {
     </>
   );
 }
-
-    
