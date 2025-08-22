@@ -62,6 +62,7 @@ export default function Home() {
   const [historyIndex, setHistoryIndex] = useState(-1);
   const [liveDesign, setLiveDesign] = useState<DesignState | null>(null);
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
+  const [editingElementId, setEditingElementId] = useState<string | null>(null);
   const [copiedElement, setCopiedElement] = useState<CanvasElement | null>(null);
   const [isAiDialogOpen, setIsAiDialogOpen] = useState(false);
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
@@ -193,6 +194,7 @@ export default function Home() {
     ['mod+v', pasteElement],
     ['mod+=', (e) => {e.preventDefault(); setZoom(z => Math.min(z + 0.1, 2));}],
     ['mod+-', (e) => {e.preventDefault(); setZoom(z => Math.max(z - 0.1, 0.2));}],
+    ['Escape', () => { setEditingElementId(null) }],
   ]);
   
   const handleExport = useCallback((format: 'png' | 'jpeg') => {
@@ -610,6 +612,8 @@ export default function Home() {
                         updateElement={updateElement}
                         zoom={zoom}
                         backgroundColor={currentDesign.backgroundColor}
+                        editingElementId={editingElementId}
+                        setEditingElementId={setEditingElementId}
                     />
                 </div>
               ) : (
@@ -622,8 +626,7 @@ export default function Home() {
             </main>
           </div>
 
-          {currentView === 'editor' && (
-            <div className="hidden md:block">
+          <div className="hidden md:block">
               <PropertiesPanel
                   element={selectedElement}
                   updateElement={updateElement}
@@ -634,8 +637,7 @@ export default function Home() {
                   pageBackgroundColor={currentDesign.backgroundColor}
                   setPageBackgroundColor={(color) => setDesign(d => ({ ...d, backgroundColor: color }))}
               />
-            </div>
-          )}
+          </div>
 
         </div>
       </SidebarProvider>

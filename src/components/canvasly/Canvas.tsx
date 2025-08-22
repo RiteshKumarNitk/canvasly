@@ -2,9 +2,10 @@
 "use client";
 
 import { useRef, useState, forwardRef, useCallback, useEffect } from 'react';
-import type { CanvasElement, LineElement, DrawingElement, VectorElement } from '@/lib/types';
+import type { CanvasElement, LineElement, DrawingElement, VectorElement, TextElement } from '@/lib/types';
 import Image from 'next/image';
 import { RotateCw } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
 
 interface CanvasProps {
   width: number;
@@ -15,6 +16,8 @@ interface CanvasProps {
   updateElement: (id: string, newProps: Partial<CanvasElement>, commit?: boolean) => void;
   zoom: number;
   backgroundColor: string;
+  editingElementId: string | null;
+  setEditingElementId: (id: string | null) => void;
 }
 
 const shadowClasses = {
@@ -134,6 +137,8 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
   updateElement,
   zoom,
   backgroundColor,
+  editingElementId,
+  setEditingElementId,
 }, ref) => {
   const [action, setAction] = useState<{
       type: 'move' | 'resize' | 'rotate';
@@ -145,6 +150,7 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
       centerY?: number;
   } | null>(null);
   const a4SheetRef = useRef<HTMLDivElement>(null);
+  const editingTextareaRef = useRef<HTMLTextAreaElement>(null);
 
   const getMousePos = useCallback((e: MouseEvent | React.MouseEvent) => {
     if (!a4SheetRef.current) return { x: 0, y: 0 };
@@ -160,6 +166,7 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
     e.stopPropagation();
     
     if (el) {
+      if (el.id === editingElementId) return;
       setSelectedElementId(el.id);
       const mousePos = getMousePos(e);
       setAction({
@@ -170,8 +177,27 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
       });
     } else {
         setSelectedElementId(null);
+        if (editingElementId) {
+            setEditingElementId(null);
+        }
     }
   };
+
+  const handleElementDoubleClick = (e: React.MouseEvent, el: CanvasElement) => {
+    e.stopPropagation();
+    if (el.type === 'text') {
+      setSelectedElementId(el.id);
+      setEditingElementId(el.id);
+      setAction(null);
+    }
+  };
+
+  useEffect(() => {
+    if (editingElementId && editingTextareaRef.current) {
+        editingTextareaRef.current.focus();
+        editingTextareaRef.current.select();
+    }
+  }, [editingElementId]);
   
   const handleResizeHandleMouseDown = (e: React.MouseEvent, el: CanvasElement) => {
       e.stopPropagation();
@@ -271,11 +297,30 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
   const handleCanvasClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (e.target === e.currentTarget) {
         setSelectedElementId(null);
+        if (editingElementId) {
+          setEditingElementId(null);
+        }
     }
   };
   
   const selectedElement = elements.find(el => el.id === selectedElementId);
   const canvasCursor = 'default';
+
+  const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+      if (editingElementId) {
+          updateElement(editingElementId, { text: e.target.value }, false);
+      }
+  };
+
+  const handleTextareaBlur = () => {
+      if (editingElementId) {
+          const finalElement = elements.find(el => el.id === editingElementId);
+          if (finalElement) {
+              updateElement(editingElementId, finalElement, true);
+          }
+          setEditingElementId(null);
+      }
+  };
 
   return (
     <div
@@ -297,52 +342,63 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
       >
         <svg style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
            <defs />
-           {/* {elements.filter(el => el.type === 'drawing').sort((a,b) => a.zIndex - b.zIndex).map(el => {
-              if (el.x === -1000) return null; // Don't render dummy elements
-              return (
-                 <g key={el.id} transform={`translate(${el.x}, ${el.y}) rotate(${el.rotation} ${el.width/2} ${el.height/2})`}>
-                  {renderElementContent(el)}
-                 </g>
-              )
-           })} */}
         </svg>
-        {elements.filter(el => el.type !== 'drawing').sort((a,b) => a.zIndex - b.zIndex).map(el => (
-          <div
-            key={el.id}
-            onMouseDown={(e) => handleMouseDown(e, el)}
-            className={`absolute transition-shadow duration-200 ${selectedElementId === el.id ? 'ring-2 ring-primary ring-offset-2 shadow-2xl' : 'hover:shadow-md'} ${shadowClasses[el.shadow]}`}
-            style={{
-              top: `${el.y}px`,
-              left: `${el.x}px`,
-              width: `${el.width}px`,
-              height: el.type === 'line' ? `${(el as LineElement).strokeWidth}px` : `${el.height}px`,
-              transform: `rotate(${el.rotation}deg) scale(${el.scaleX}, ${el.scaleY})`,
-              transformOrigin: 'center center',
-              zIndex: el.zIndex,
-              cursor: 'move',
-            }}
-          >
-            {renderElementContent(el)}
-             {selectedElementId === el.id && (
-                <>
-                   <div 
-                    className="absolute -top-8 left-1/2 -translate-x-1/2 p-1 cursor-[grab] bg-white rounded-full shadow-md"
-                    onMouseDown={(e) => handleRotateHandleMouseDown(e, el)}
-                    title="Rotate"
-                    >
-                        <RotateCw className="w-4 h-4 text-primary" />
-                    </div>
-                  <div className="absolute w-3 h-3 bg-white border-2 border-primary rounded-full -right-1.5 -bottom-1.5 cursor-se-resize" onMouseDown={(e) => handleResizeHandleMouseDown(e,el)}></div>
-                </>
-             )}
-          </div>
-        ))}
+        {elements.filter(el => el.type !== 'drawing').sort((a,b) => a.zIndex - b.zIndex).map(el => {
+          const isEditing = el.id === editingElementId;
+          return (
+            <div
+              key={el.id}
+              onMouseDown={(e) => handleMouseDown(e, el)}
+              onDoubleClick={(e) => handleElementDoubleClick(e, el)}
+              className={`absolute transition-shadow duration-200 ${!isEditing && selectedElementId === el.id ? 'ring-2 ring-primary ring-offset-2 shadow-2xl' : 'hover:shadow-md'} ${shadowClasses[el.shadow]}`}
+              style={{
+                top: `${el.y}px`,
+                left: `${el.x}px`,
+                width: `${el.width}px`,
+                height: el.type === 'line' ? `${(el as LineElement).strokeWidth}px` : `${el.height}px`,
+                transform: `rotate(${el.rotation}deg) scale(${el.scaleX}, ${el.scaleY})`,
+                transformOrigin: 'center center',
+                zIndex: el.zIndex,
+                cursor: 'move',
+              }}
+            >
+              {isEditing && el.type === 'text' ? (
+                  <Textarea
+                    ref={editingTextareaRef}
+                    value={(el as TextElement).text}
+                    onChange={handleTextChange}
+                    onBlur={handleTextareaBlur}
+                    className="absolute inset-0 w-full h-full p-0 m-0 resize-none border-2 border-primary bg-transparent focus:outline-none focus:ring-0"
+                    style={{
+                      fontSize: `${(el as TextElement).fontSize}px`,
+                      fontFamily: (el as TextElement).fontFamily,
+                      color: (el as TextElement).color,
+                      textAlign: (el as TextElement).textAlign,
+                      lineHeight: 1.2,
+                    }}
+                   />
+              ) : (
+                renderElementContent(el)
+              )}
+
+               {selectedElementId === el.id && !isEditing && (
+                  <>
+                     <div 
+                      className="absolute -top-8 left-1/2 -translate-x-1/2 p-1 cursor-[grab] bg-white rounded-full shadow-md"
+                      onMouseDown={(e) => handleRotateHandleMouseDown(e, el)}
+                      title="Rotate"
+                      >
+                          <RotateCw className="w-4 h-4 text-primary" />
+                      </div>
+                    <div className="absolute w-3 h-3 bg-white border-2 border-primary rounded-full -right-1.5 -bottom-1.5 cursor-se-resize" onMouseDown={(e) => handleResizeHandleMouseDown(e,el)}></div>
+                  </>
+               )}
+            </div>
+          )
+        })}
       </div>
     </div>
   );
 });
 
 Canvas.displayName = "Canvas";
-
-    
-    
