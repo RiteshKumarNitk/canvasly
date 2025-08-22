@@ -530,7 +530,7 @@ export default function Home() {
           </Sidebar>
           
           <div className="flex flex-col flex-1">
-             <header className="flex h-auto md:h-14 items-center justify-between flex-wrap gap-y-2 p-2 border-b border-border bg-card shadow-sm z-20">
+             <header className="flex h-14 items-center justify-between gap-y-2 p-2 border-b border-border bg-card shadow-sm z-20">
                 <div className="flex items-center gap-2">
                     <SidebarTrigger className="md:hidden"/>
                     {currentView === 'editor' ? (
@@ -544,21 +544,6 @@ export default function Home() {
                        <h2 className="text-lg font-semibold">Templates</h2>
                     )}
                 </div>
-
-                {currentView === 'editor' && (
-                  <div className="w-full md:w-auto">
-                    <EditorToolbar 
-                      element={selectedElement}
-                      updateElement={updateElement}
-                      deleteElement={deleteSelectedElement}
-                      bringToFront={bringToFront}
-                      sendToBack={sendToBack}
-                      flipElement={flipElement}
-                      pageBackgroundColor={currentDesign.backgroundColor}
-                      setPageBackgroundColor={(color) => setDesign(d => ({ ...d, backgroundColor: color }))}
-                    />
-                  </div>
-                )}
                 
                 <div className="flex items-center gap-1 md:gap-2">
                     <Button onClick={() => setZoom(z => Math.max(z - 0.1, 0.2))} variant="ghost" size="icon" className="h-8 w-8"><ZoomOut/></Button>
@@ -609,6 +594,20 @@ export default function Home() {
                     </DropdownMenu>
                 </div>
             </header>
+            {currentView === 'editor' && (
+                <div className="flex h-14 items-center justify-center p-2 border-b border-border bg-card shadow-sm z-10">
+                    <EditorToolbar 
+                      element={selectedElement}
+                      updateElement={updateElement}
+                      deleteElement={deleteSelectedElement}
+                      bringToFront={bringToFront}
+                      sendToBack={sendToBack}
+                      flipElement={flipElement}
+                      pageBackgroundColor={currentDesign.backgroundColor}
+                      setPageBackgroundColor={(color) => setDesign(d => ({ ...d, backgroundColor: color }))}
+                    />
+                </div>
+            )}
             
             <main 
                 className="flex-1 relative bg-muted overflow-auto p-4"
