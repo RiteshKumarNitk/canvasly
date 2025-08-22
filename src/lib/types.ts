@@ -21,6 +21,7 @@ interface BaseElement {
   shadow: ShadowType;
   scaleX: number;
   scaleY: number;
+  opacity: number;
 }
 
 export interface TextElement extends BaseElement {
@@ -106,5 +107,3 @@ export interface Design {
   previewImageUrl?: string;
   backgroundColor?: string;
 }
-
-    

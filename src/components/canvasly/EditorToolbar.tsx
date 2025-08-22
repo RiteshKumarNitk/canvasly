@@ -4,10 +4,12 @@
 import type { CanvasElement, ShadowType, FontFamily, TextAlign, TextElement, LineElement, VectorElement } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Trash2, ArrowUpFromLine, ArrowDownToLine, FlipHorizontal, FlipVertical, AlignLeft, AlignCenter, AlignRight, Palette } from 'lucide-react';
+import { Trash2, ArrowUpFromLine, ArrowDownToLine, FlipHorizontal, FlipVertical, AlignLeft, AlignCenter, AlignRight, Palette, Blend } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Separator } from '@/components/ui/separator';
+import { Slider } from '@/components/ui/slider';
+import { Label } from '@/components/ui/label';
 
 interface EditorToolbarProps {
   element: CanvasElement | null;
@@ -161,6 +163,23 @@ export function EditorToolbar({
             </>
         )}
         
+        <Separator orientation="vertical" className="h-6" />
+
+        <div className="flex items-center gap-2">
+            <Label htmlFor="opacity-slider" className="flex items-center gap-1.5" title="Opacity"><Blend className="h-4 w-4" /></Label>
+            <Slider
+                id="opacity-slider"
+                min={0}
+                max={1}
+                step={0.01}
+                value={[element.opacity]}
+                onValueChange={(value) => updateElement(element.id, { opacity: value[0] }, false)}
+                onValueCommit={(value) => updateElement(element.id, { opacity: value[0] }, true)}
+                className="w-24"
+            />
+            <span className="text-xs font-medium w-10 text-center">{Math.round(element.opacity * 100)}%</span>
+        </div>
+
         <Separator orientation="vertical" className="h-6" />
 
         <div className="flex items-center gap-0.5">

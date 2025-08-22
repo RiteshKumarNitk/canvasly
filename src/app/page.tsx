@@ -242,6 +242,7 @@ export default function Home() {
       shadow: 'none',
       scaleX: 1,
       scaleY: 1,
+      opacity: 1,
       ...props
     };
 

@@ -360,6 +360,7 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
                 transformOrigin: 'center center',
                 zIndex: el.zIndex,
                 cursor: 'move',
+                opacity: el.opacity,
               }}
             >
               {isEditing && el.type === 'text' ? (
