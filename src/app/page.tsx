@@ -239,6 +239,7 @@ export default function Home() {
       zIndex: maxZ + 1,
       borderWidth: 0,
       borderColor: '#000000',
+      borderRadius: 0,
       shadow: 'none',
       scaleX: 1,
       scaleY: 1,
@@ -340,6 +341,36 @@ export default function Home() {
           return el;
       }));
   }, [setElements]);
+
+  const alignElement = useCallback((id: string, alignment: 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom') => {
+    const el = currentDesign.elements.find(e => e.id === id);
+    if (!el) return;
+
+    let newX = el.x;
+    let newY = el.y;
+
+    switch (alignment) {
+        case 'left':
+            newX = 0;
+            break;
+        case 'center':
+            newX = (currentDesign.width / 2) - (el.width / 2);
+            break;
+        case 'right':
+            newX = currentDesign.width - el.width;
+            break;
+        case 'top':
+            newY = 0;
+            break;
+        case 'middle':
+            newY = (currentDesign.height / 2) - (el.height / 2);
+            break;
+        case 'bottom':
+            newY = currentDesign.height - el.height;
+            break;
+    }
+    updateElement(id, { x: newX, y: newY });
+  }, [currentDesign?.elements, currentDesign?.width, currentDesign?.height, updateElement]);
   
   const handleAiGenerate = async (prompt: string) => {
     setIsAiDialogOpen(false);
@@ -604,6 +635,7 @@ export default function Home() {
                       bringToFront={bringToFront}
                       sendToBack={sendToBack}
                       flipElement={flipElement}
+                      alignElement={alignElement}
                       pageBackgroundColor={currentDesign.backgroundColor}
                       setPageBackgroundColor={(color) => setDesign(d => ({ ...d, backgroundColor: color }))}
                     />

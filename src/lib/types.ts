@@ -18,6 +18,7 @@ interface BaseElement {
   zIndex: number;
   borderWidth: number;
   borderColor: string;
+  borderRadius?: number;
   shadow: ShadowType;
   scaleX: number;
   scaleY: number;

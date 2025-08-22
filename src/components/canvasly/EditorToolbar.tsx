@@ -4,7 +4,7 @@
 import type { CanvasElement, ShadowType, FontFamily, TextAlign, TextElement, LineElement, VectorElement } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Trash2, ArrowUpFromLine, ArrowDownToLine, FlipHorizontal, FlipVertical, AlignLeft, AlignCenter, AlignRight, Palette, Blend } from 'lucide-react';
+import { Trash2, ArrowUpFromLine, ArrowDownToLine, FlipHorizontal, FlipVertical, AlignLeft, AlignCenter, AlignRight, Palette, Blend, AlignHorizontalDistributeCenter, AlignVerticalDistributeCenter, AlignHorizontalJustifyStart, AlignHorizontalJustifyEnd, AlignVerticalJustifyStart, AlignVerticalJustifyEnd, Radius } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Separator } from '@/components/ui/separator';
@@ -18,6 +18,7 @@ interface EditorToolbarProps {
   bringToFront: (id: string) => void;
   sendToBack: (id: string) => void;
   flipElement: (id: string, axis: 'x' | 'y') => void;
+  alignElement: (id: string, alignment: 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom') => void;
   pageBackgroundColor: string;
   setPageBackgroundColor: (color: string) => void;
 }
@@ -46,6 +47,7 @@ export function EditorToolbar({
     bringToFront, 
     sendToBack,
     flipElement,
+    alignElement,
     pageBackgroundColor,
     setPageBackgroundColor,
 }: EditorToolbarProps) {
@@ -70,6 +72,7 @@ export function EditorToolbar({
   const textElement = element.type === 'text' ? element as TextElement : null;
   const shapeElement = ['rect', 'circle', 'triangle', 'star', 'pentagon', 'vector'].includes(element.type);
   const hasBorder = !['line', 'vector'].includes(element.type);
+  const hasBorderRadius = ['rect', 'image'].includes(element.type);
 
   return (
     <div className="flex items-center flex-wrap gap-2 p-1 rounded-lg bg-background shadow-md">
@@ -163,6 +166,32 @@ export function EditorToolbar({
             </>
         )}
         
+        {hasBorderRadius && (
+             <>
+                <Separator orientation="vertical" className="h-6" />
+                <div className="flex items-center gap-2">
+                    <Label htmlFor="border-radius-slider" className="flex items-center gap-1.5" title="Border Radius"><Radius className="h-4 w-4" /></Label>
+                    <Slider
+                        id="border-radius-slider"
+                        min={0}
+                        max={Math.min(element.width, element.height) / 2}
+                        step={1}
+                        value={[element.borderRadius || 0]}
+                        onValueChange={(value) => updateElement(element.id, { borderRadius: value[0] }, false)}
+                        onValueCommit={(value) => updateElement(element.id, { borderRadius: value[0] }, true)}
+                        className="w-24"
+                    />
+                    <Input
+                        type="number"
+                        value={element.borderRadius || 0}
+                        onChange={(e) => updateElement(element.id, { borderRadius: Number(e.target.value) })}
+                        className="h-7 w-14"
+                        min={0}
+                    />
+                </div>
+            </>
+        )}
+
         <Separator orientation="vertical" className="h-6" />
 
         <div className="flex items-center gap-2">
@@ -181,6 +210,18 @@ export function EditorToolbar({
         </div>
 
         <Separator orientation="vertical" className="h-6" />
+        
+        <div className="flex items-center gap-0.5">
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => alignElement(element.id, 'left')} title="Align Left"><AlignHorizontalJustifyStart /></Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => alignElement(element.id, 'center')} title="Align Center"><AlignHorizontalDistributeCenter /></Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => alignElement(element.id, 'right')} title="Align Right"><AlignHorizontalJustifyEnd /></Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => alignElement(element.id, 'top')} title="Align Top"><AlignVerticalJustifyStart /></Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => alignElement(element.id, 'middle')} title="Align Middle"><AlignVerticalDistributeCenter /></Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => alignElement(element.id, 'bottom')} title="Align Bottom"><AlignVerticalJustifyEnd /></Button>
+        </div>
+        
+        <Separator orientation="vertical" className="h-6" />
+
 
         <div className="flex items-center gap-0.5">
             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => bringToFront(element.id)} title="Bring to Front"><ArrowUpFromLine /></Button>
@@ -196,3 +237,5 @@ export function EditorToolbar({
     </div>
   );
 }
+
+    

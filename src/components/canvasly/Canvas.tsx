@@ -34,6 +34,7 @@ function renderElementContent(el: CanvasElement) {
     height: '100%',
     pointerEvents: 'none',
     border: `${el.borderWidth}px solid ${el.borderColor}`,
+    borderRadius: `${el.borderRadius || 0}px`,
   };
 
   const svgStyle: React.CSSProperties = {
@@ -50,6 +51,7 @@ function renderElementContent(el: CanvasElement) {
         fill="transparent"
         stroke={el.borderColor}
         strokeWidth={el.borderWidth}
+        rx={el.borderRadius || 0}
       />
   )
 
@@ -96,7 +98,7 @@ function renderElementContent(el: CanvasElement) {
             layout="fill"
             objectFit="cover"
             data-ai-hint={el['data-ai-hint']}
-            style={{ pointerEvents: 'none', border: `${el.borderWidth}px solid ${el.borderColor}` }}
+            style={{ pointerEvents: 'none', border: `${el.borderWidth}px solid ${el.borderColor}`, borderRadius: `${el.borderRadius || 0}px` }}
           />
       );
     // case 'drawing':
@@ -163,9 +165,8 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
 
 
   const handleMouseDown = (e: React.MouseEvent, el?: CanvasElement) => {
-    e.stopPropagation();
-    
     if (el) {
+      e.stopPropagation();
       if (el.id === editingElementId) return;
       setSelectedElementId(el.id);
       const mousePos = getMousePos(e);
