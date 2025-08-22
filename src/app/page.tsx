@@ -73,6 +73,7 @@ export default function Home() {
   const canvasRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const replaceFileInputRef = useRef<HTMLInputElement>(null);
+  const replaceVectorFileInputRef = useRef<HTMLInputElement>(null);
   const [currentView, setCurrentView] = useState<'editor' | 'templates'>('editor');
 
 
@@ -267,11 +268,33 @@ export default function Home() {
         };
         reader.readAsDataURL(file);
     }
-  }
+  };
 
   const triggerImageReplacement = () => {
       replaceFileInputRef.current?.click();
-  }
+  };
+
+  const handleUpdateVector = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!selectedElementId) return;
+
+    const file = e.target.files?.[0];
+    if (file && file.type === 'image/svg+xml') {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            if (event.target?.result) {
+                const svg = event.target.result as string;
+                updateElement(selectedElementId, { svg });
+            }
+        };
+        reader.readAsText(file);
+    } else {
+        toast({ variant: 'destructive', title: 'Invalid File', description: 'Please upload a valid .svg file.'})
+    }
+  };
+
+  const triggerVectorReplacement = () => {
+      replaceVectorFileInputRef.current?.click();
+  };
 
   const addElement = useCallback((type: ElementType, props: Partial<CanvasElement> = {}) => {
     const maxZ = Math.max(0, ...currentDesign.elements.map(el => el.zIndex));
@@ -688,6 +711,7 @@ export default function Home() {
                       flipElement={flipElement}
                       alignElement={alignElement}
                       onReplaceImage={triggerImageReplacement}
+                      onReplaceVector={triggerVectorReplacement}
                       pageBackgroundColor={currentDesign.backgroundColor}
                       setPageBackgroundColor={(color) => setDesign(d => ({ ...d, backgroundColor: color }))}
                     />
@@ -701,6 +725,7 @@ export default function Home() {
               {currentView === 'editor' ? (
                 <div className="flex flex-col items-center gap-4 py-4">
                     <input type="file" ref={replaceFileInputRef} onChange={handleUpdateImage} accept="image/*" className="hidden" />
+                    <input type="file" ref={replaceVectorFileInputRef} onChange={handleUpdateVector} accept=".svg" className="hidden" />
                     <Canvas
                         ref={canvasRef}
                         width={currentDesign.width}
