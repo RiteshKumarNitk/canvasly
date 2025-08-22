@@ -14,7 +14,7 @@ import { db } from "@/lib/firebase";
 import html2canvas from 'html2canvas';
 import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
-import { Download, Undo, Redo, Save, FolderOpen, RotateCw, Type, RectangleHorizontal, Circle, Triangle, Star, Image as ImageIcon, Sparkles, Plus, Trash2, Pencil, GripVertical, Minus, ArrowRight, Pentagon, Table, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, FileText, Brush, Shapes, MessageSquareQuote, ChevronsUpDown, Gem, FlipHorizontal, FlipVertical, LayoutTemplate } from 'lucide-react';
+import { Download, Undo, Redo, Save, FolderOpen, RotateCw, Type, RectangleHorizontal, Circle, Triangle, Star, Image as ImageIcon, Sparkles, Plus, Trash2, Pencil, GripVertical, Minus, ArrowRight, Pentagon, Table, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, FileText, Brush, Shapes, MessageSquareQuote, ChevronsUpDown, Gem, FlipHorizontal, FlipVertical, LayoutTemplate, PanelLeft } from 'lucide-react';
 import { Canvas } from '@/components/canvasly/Canvas';
 import { PropertiesPanel } from '@/components/canvasly/PropertiesPanel';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -469,9 +469,12 @@ export default function Home() {
     <>
       <SidebarProvider>
         <div className="flex h-screen w-full bg-muted/40 font-body text-foreground">
-          <Sidebar collapsible="icon" className="shadow-lg bg-card">
-            <SidebarHeader className="p-4">
-                <h1 className="text-2xl font-headline font-bold text-primary group-data-[collapsible=icon]:hidden">Canvasly</h1>
+          <Sidebar>
+            <SidebarHeader className="p-2">
+              <div className="flex items-center justify-between">
+                <h1 className="text-2xl font-headline font-bold text-primary group-data-[collapsible=icon]:hidden px-2">Canvasly</h1>
+                 <SidebarTrigger className="group-data-[collapsible=icon]:hidden" />
+              </div>
             </SidebarHeader>
             <SidebarContent className="p-2">
                 <SidebarMenu>
@@ -527,7 +530,7 @@ export default function Home() {
           <div className="flex flex-col flex-1">
              <header className="flex h-14 items-center justify-between flex-wrap gap-y-2 p-2 border-b border-border bg-card shadow-sm z-20">
                 <div className="flex items-center gap-2">
-                    <SidebarTrigger/>
+                    <SidebarTrigger className="md:hidden"/>
                     {currentView === 'editor' ? (
                        <Input 
                             value={currentDesign.name} 
