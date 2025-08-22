@@ -16,7 +16,7 @@ import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarHeader
 import { Button } from '@/components/ui/button';
 import { Download, Undo, Redo, Save, FolderOpen, RotateCw, Type, RectangleHorizontal, Circle, Triangle, Star, Image as ImageIcon, Sparkles, Plus, Trash2, Pencil, GripVertical, Minus, ArrowRight, Pentagon, Table, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, FileText, Brush, Shapes, MessageSquareQuote, ChevronsUpDown, Gem, FlipHorizontal, FlipVertical, LayoutTemplate, PanelLeft } from 'lucide-react';
 import { Canvas } from '@/components/canvasly/Canvas';
-import { PropertiesPanel } from '@/components/canvasly/PropertiesPanel';
+import { EditorToolbar } from '@/components/canvasly/EditorToolbar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -530,7 +530,7 @@ export default function Home() {
           </Sidebar>
           
           <div className="flex flex-col flex-1">
-             <header className="flex h-14 items-center justify-between flex-wrap gap-y-2 p-2 border-b border-border bg-card shadow-sm z-20">
+             <header className="flex h-auto md:h-14 items-center justify-between flex-wrap gap-y-2 p-2 border-b border-border bg-card shadow-sm z-20">
                 <div className="flex items-center gap-2">
                     <SidebarTrigger className="md:hidden"/>
                     {currentView === 'editor' ? (
@@ -544,8 +544,23 @@ export default function Home() {
                        <h2 className="text-lg font-semibold">Templates</h2>
                     )}
                 </div>
+
                 {currentView === 'editor' && (
-                 <div className="flex items-center gap-1 md:gap-2">
+                  <div className="w-full md:w-auto">
+                    <EditorToolbar 
+                      element={selectedElement}
+                      updateElement={updateElement}
+                      deleteElement={deleteSelectedElement}
+                      bringToFront={bringToFront}
+                      sendToBack={sendToBack}
+                      flipElement={flipElement}
+                      pageBackgroundColor={currentDesign.backgroundColor}
+                      setPageBackgroundColor={(color) => setDesign(d => ({ ...d, backgroundColor: color }))}
+                    />
+                  </div>
+                )}
+                
+                <div className="flex items-center gap-1 md:gap-2">
                     <Button onClick={() => setZoom(z => Math.max(z - 0.1, 0.2))} variant="ghost" size="icon" className="h-8 w-8"><ZoomOut/></Button>
                     <span className="text-sm font-medium w-12 text-center">{Math.round(zoom * 100)}%</span>
                     <Button onClick={() => setZoom(z => Math.min(z + 0.1, 2))} variant="ghost" size="icon" className="h-8 w-8"><ZoomIn/></Button>
@@ -593,12 +608,12 @@ export default function Home() {
                       </DropdownMenuContent>
                     </DropdownMenu>
                 </div>
-                )}
             </header>
             
             <main 
                 className="flex-1 relative bg-muted overflow-auto p-4"
                 onWheel={currentView === 'editor' ? handleWheelZoom : undefined}
+                onClick={() => setSelectedElementId(null)}
             >
               {currentView === 'editor' ? (
                 <div className="flex flex-col items-center gap-4 py-4">
@@ -624,19 +639,6 @@ export default function Home() {
               )}
 
             </main>
-          </div>
-
-          <div className="hidden md:block">
-              <PropertiesPanel
-                  element={selectedElement}
-                  updateElement={updateElement}
-                  deleteElement={deleteElement}
-                  bringToFront={bringToFront}
-                  sendToBack={sendToBack}
-                  flipElement={flipElement}
-                  pageBackgroundColor={currentDesign.backgroundColor}
-                  setPageBackgroundColor={(color) => setDesign(d => ({ ...d, backgroundColor: color }))}
-              />
           </div>
 
         </div>

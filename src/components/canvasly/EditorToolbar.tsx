@@ -1,0 +1,179 @@
+
+"use client";
+
+import type { CanvasElement, ShadowType, FontFamily, TextAlign, TextElement, LineElement, VectorElement } from '@/lib/types';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Trash2, ArrowUpFromLine, ArrowDownToLine, FlipHorizontal, FlipVertical, AlignLeft, AlignCenter, AlignRight, Palette } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Separator } from '@/components/ui/separator';
+
+interface EditorToolbarProps {
+  element: CanvasElement | null;
+  updateElement: (id: string, newProps: Partial<CanvasElement>, commit?: boolean) => void;
+  deleteElement: () => void;
+  bringToFront: (id: string) => void;
+  sendToBack: (id: string) => void;
+  flipElement: (id: string, axis: 'x' | 'y') => void;
+  pageBackgroundColor: string;
+  setPageBackgroundColor: (color: string) => void;
+}
+
+const shadowOptions: {value: ShadowType, label: string}[] = [
+  { value: 'none', label: 'None' },
+  { value: 'sm', label: 'Small' },
+  { value: 'md', label: 'Medium' },
+  { value: 'lg', label: 'Large' },
+  { value: 'xl', label: 'Extra Large' },
+];
+
+const fontOptions: {value: FontFamily, label: string}[] = [
+    { value: 'Roboto', label: 'Roboto' },
+    { value: 'Open Sans', label: 'Open Sans' },
+    { value: 'Lobster', label: 'Lobster' },
+    { value: 'Playfair Display', label: 'Playfair Display' },
+    { value: 'Pacifico', label: 'Pacifico' },
+    { value: 'Merriweather', label: 'Merriweather' },
+];
+
+export function EditorToolbar({ 
+    element, 
+    updateElement, 
+    deleteElement, 
+    bringToFront, 
+    sendToBack,
+    flipElement,
+    pageBackgroundColor,
+    setPageBackgroundColor,
+}: EditorToolbarProps) {
+
+  if (!element) {
+    return (
+        <div className="flex items-center gap-2 p-1 rounded-lg bg-background">
+            <div className="flex items-center gap-1">
+                <label htmlFor="page-bg-color" className="text-sm font-medium flex items-center gap-2 pl-2"><Palette size={16}/> Page Background</label>
+                <Input
+                    id="page-bg-color"
+                    type="color"
+                    value={pageBackgroundColor}
+                    onChange={(e) => setPageBackgroundColor(e.target.value)}
+                    className="w-10 h-8 p-1"
+                />
+            </div>
+        </div>
+    );
+  }
+
+  const textElement = element.type === 'text' ? element as TextElement : null;
+  const shapeElement = ['rect', 'circle', 'triangle', 'star', 'pentagon', 'vector'].includes(element.type);
+  const hasBorder = !['line', 'vector'].includes(element.type);
+
+  return (
+    <div className="flex items-center flex-wrap gap-2 p-1 rounded-lg bg-background shadow-md">
+        {textElement && (
+            <>
+                <Select value={textElement.fontFamily} onValueChange={(value: FontFamily) => updateElement(element.id, { fontFamily: value })}>
+                    <SelectTrigger className="h-8 w-32">
+                        <SelectValue placeholder="Select font" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {fontOptions.map(opt => <SelectItem key={opt.value} value={opt.value} style={{fontFamily: opt.value}}>{opt.label}</SelectItem>)}
+                    </SelectContent>
+                </Select>
+                <Input
+                    type="number"
+                    value={textElement.fontSize}
+                    onChange={(e) => updateElement(element.id, { fontSize: Number(e.target.value) })}
+                    className="h-8 w-20"
+                    min={1}
+                />
+                <Input
+                    type="color"
+                    value={textElement.color}
+                    onChange={(e) => updateElement(element.id, { color: e.target.value })}
+                    className="w-10 h-8 p-1"
+                    title="Text Color"
+                />
+                <ToggleGroup 
+                    type="single" 
+                    value={textElement.textAlign} 
+                    onValueChange={(value: TextAlign) => { if(value) updateElement(element.id, {textAlign: value})}}
+                    className="gap-0.5"
+                >
+                    <ToggleGroupItem value="left" aria-label="Align left" className="h-8 w-8 p-0"><AlignLeft className="h-4 w-4"/></ToggleGroupItem>
+                    <ToggleGroupItem value="center" aria-label="Align center" className="h-8 w-8 p-0"><AlignCenter className="h-4 w-4"/></ToggleGroupItem>
+                    <ToggleGroupItem value="right" aria-label="Align right" className="h-8 w-8 p-0"><AlignRight className="h-4 w-4"/></ToggleGroupItem>
+                </ToggleGroup>
+                <Separator orientation="vertical" className="h-6" />
+            </>
+        )}
+        
+        {shapeElement && 'backgroundColor' in element && (
+             <Input
+                type="color"
+                value={element.backgroundColor}
+                onChange={(e) => updateElement(element.id, { backgroundColor: e.target.value })}
+                className="w-10 h-8 p-1"
+                title="Background Color"
+            />
+        )}
+        {element.type === 'vector' && 'color' in element &&(
+            <Input
+                type="color"
+                value={(element as VectorElement).color}
+                onChange={(e) => updateElement(element.id, { color: e.target.value })}
+                className="w-10 h-8 p-1"
+                title="Vector Color"
+            />
+        )}
+        {element.type === 'line' && (
+            <Input
+                type="color"
+                value={(element as LineElement).stroke}
+                onChange={(e) => updateElement(element.id, { stroke: e.target.value })}
+                className="w-10 h-8 p-1"
+                title="Line Color"
+            />
+        )}
+
+        {hasBorder && (
+            <>
+                <Separator orientation="vertical" className="h-6" />
+                <div className="flex items-center gap-1 rounded-md border border-input px-1">
+                     <Input
+                        type="color"
+                        value={element.borderColor}
+                        onChange={(e) => updateElement(element.id, { borderColor: e.target.value })}
+                        className="w-8 h-7 p-1 border-none"
+                        title="Border Color"
+                    />
+                    <Separator orientation="vertical" className="h-5" />
+                    <Input
+                        type="number"
+                        value={element.borderWidth}
+                        onChange={(e) => updateElement(element.id, { borderWidth: Number(e.target.value) })}
+                        className="h-7 w-12 border-none focus-visible:ring-0"
+                        min={0}
+                        title="Border Width"
+                    />
+                </div>
+            </>
+        )}
+        
+        <Separator orientation="vertical" className="h-6" />
+
+        <div className="flex items-center gap-0.5">
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => bringToFront(element.id)} title="Bring to Front"><ArrowUpFromLine /></Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => sendToBack(element.id)} title="Send to Back"><ArrowDownToLine /></Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => flipElement(element.id, 'x')} title="Flip Horizontal"><FlipHorizontal /></Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => flipElement(element.id, 'y')} title="Flip Vertical"><FlipVertical /></Button>
+        </div>
+
+        <Separator orientation="vertical" className="h-6" />
+        
+        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={deleteElement} title="Delete Element"><Trash2 /></Button>
+
+    </div>
+  );
+}
