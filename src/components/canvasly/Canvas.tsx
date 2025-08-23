@@ -168,19 +168,17 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
   }, [zoom]);
 
 
-  const handleMouseDown = (e: React.MouseEvent, el?: CanvasElement) => {
+  const handleMouseDown = (e: React.MouseEvent, el: CanvasElement) => {
     e.stopPropagation();
-    if (el) {
-      if (el.id === editingElementId) return;
-      setSelectedElementId(el.id);
-      const mousePos = getMousePos(e);
-      setAction({
-        type: 'move',
-        startX: mousePos.x,
-        startY: mousePos.y,
-        initialElement: el,
-      });
-    }
+    if (el.id === editingElementId) return;
+    setSelectedElementId(el.id);
+    const mousePos = getMousePos(e);
+    setAction({
+      type: 'move',
+      startX: mousePos.x,
+      startY: mousePos.y,
+      initialElement: el,
+    });
   };
 
   const handleElementDoubleClick = (e: React.MouseEvent, el: CanvasElement) => {

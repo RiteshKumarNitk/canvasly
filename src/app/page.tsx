@@ -75,7 +75,7 @@ export default function Home() {
   const replaceFileInputRef = useRef<HTMLInputElement>(null);
   const replaceVectorFileInputRef = useRef<HTMLInputElement>(null);
   const [currentView, setCurrentView] = useState<'editor' | 'templates'>('editor');
-
+  const [isDragging, setIsDragging] = useState(false);
 
   const currentDesign = useMemo(() => {
     return liveDesign || history[historyIndex];
@@ -727,7 +727,7 @@ export default function Home() {
             
             <main 
                 className="flex-1 relative bg-muted overflow-auto p-4"
-                onClick={() => {setSelectedElementId(null); setEditingElementId(null);}}
+                onMouseDown={() => {setSelectedElementId(null); setEditingElementId(null);}}
                 onWheel={currentView === 'editor' ? handleWheelZoom : undefined}
             >
               {currentView === 'editor' ? (
