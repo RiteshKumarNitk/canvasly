@@ -4,7 +4,7 @@
 import type { CanvasElement, ShadowType, FontFamily, TextAlign, TextElement, LineElement, VectorElement, ImageElement } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Trash2, ArrowUpFromLine, ArrowDownToLine, FlipHorizontal, FlipVertical, AlignLeft, AlignCenter, AlignRight, Palette, Blend, AlignHorizontalDistributeCenter, AlignVerticalDistributeCenter, AlignHorizontalJustifyStart, AlignHorizontalJustifyEnd, AlignVerticalJustifyStart, AlignVerticalJustifyEnd, Radius, Upload, Highlighter } from 'lucide-react';
+import { Trash2, ArrowUpFromLine, ArrowDownToLine, FlipHorizontal, FlipVertical, AlignLeft, AlignCenter, AlignRight, Palette, Blend, AlignHorizontalDistributeCenter, AlignVerticalDistributeCenter, AlignHorizontalJustifyStart, AlignHorizontalJustifyEnd, AlignVerticalJustifyStart, AlignVerticalJustifyEnd, Radius, Upload, Highlighter, Bold, Italic } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Separator } from '@/components/ui/separator';
@@ -166,6 +166,23 @@ export function EditorToolbar({
                     className="w-10 h-8 p-1"
                     title="Text Color"
                 />
+                <ToggleGroup 
+                    type="multiple" 
+                    value={[
+                        ...(textElement.fontWeight === 'bold' ? ['bold'] : []),
+                        ...(textElement.fontStyle === 'italic' ? ['italic'] : []),
+                    ]} 
+                    onValueChange={(value: string[]) => {
+                        updateElement(element.id, {
+                            fontWeight: value.includes('bold') ? 'bold' : 'normal',
+                            fontStyle: value.includes('italic') ? 'italic' : 'normal',
+                        })
+                    }}
+                    className="gap-0.5"
+                >
+                    <ToggleGroupItem value="bold" aria-label="Toggle bold" className="h-8 w-8 p-0"><Bold className="h-4 w-4"/></ToggleGroupItem>
+                    <ToggleGroupItem value="italic" aria-label="Toggle italic" className="h-8 w-8 p-0"><Italic className="h-4 w-4"/></ToggleGroupItem>
+                </ToggleGroup>
                 <ToggleGroup 
                     type="single" 
                     value={textElement.textAlign} 

@@ -329,6 +329,8 @@ export default function Home() {
                 width: 150,
                 height: 40,
                 textAlign: 'left',
+                fontWeight: 'normal',
+                fontStyle: 'normal',
                 textShadow: {
                     enabled: false,
                     color: '#000000',

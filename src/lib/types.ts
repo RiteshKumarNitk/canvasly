@@ -32,6 +32,8 @@ export interface TextElement extends BaseElement {
   fontFamily: FontFamily;
   color: string;
   textAlign: TextAlign;
+  fontWeight: 'normal' | 'bold';
+  fontStyle: 'normal' | 'italic';
   textShadow?: {
     enabled: boolean;
     color: string;

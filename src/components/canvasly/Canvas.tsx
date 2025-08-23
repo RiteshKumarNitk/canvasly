@@ -62,7 +62,7 @@ function renderElementContent(el: CanvasElement) {
         ? `${textEl.textShadow.offsetX}px ${textEl.textShadow.offsetY}px ${textEl.textShadow.blur}px ${textEl.textShadow.color}`
         : 'none';
       return (
-        <div style={{ ...commonStyle, border: 'none', backgroundColor: 'transparent', color: el.color, fontSize: `${el.fontSize}px`, fontFamily: el.fontFamily, lineHeight: 1.2, whiteSpace: 'pre-wrap', wordBreak: 'break-word', textAlign: el.textAlign, textShadow }}>
+        <div style={{ ...commonStyle, border: 'none', backgroundColor: 'transparent', color: el.color, fontSize: `${el.fontSize}px`, fontFamily: el.fontFamily, lineHeight: 1.2, whiteSpace: 'pre-wrap', wordBreak: 'break-word', textAlign: el.textAlign, textShadow, fontWeight: el.fontWeight, fontStyle: el.fontStyle }}>
           {el.text}
         </div>
       );
@@ -363,6 +363,8 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
                       color: (el as TextElement).color,
                       textAlign: (el as TextElement).textAlign,
                       lineHeight: 1.2,
+                      fontWeight: (el as TextElement).fontWeight,
+                      fontStyle: (el as TextElement).fontStyle,
                     }}
                    />
               ) : (
