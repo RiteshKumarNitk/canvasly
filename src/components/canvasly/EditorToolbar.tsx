@@ -4,12 +4,15 @@
 import type { CanvasElement, ShadowType, FontFamily, TextAlign, TextElement, LineElement, VectorElement, ImageElement } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Trash2, ArrowUpFromLine, ArrowDownToLine, FlipHorizontal, FlipVertical, AlignLeft, AlignCenter, AlignRight, Palette, Blend, AlignHorizontalDistributeCenter, AlignVerticalDistributeCenter, AlignHorizontalJustifyStart, AlignHorizontalJustifyEnd, AlignVerticalJustifyStart, AlignVerticalJustifyEnd, Radius, Upload } from 'lucide-react';
+import { Trash2, ArrowUpFromLine, ArrowDownToLine, FlipHorizontal, FlipVertical, AlignLeft, AlignCenter, AlignRight, Palette, Blend, AlignHorizontalDistributeCenter, AlignVerticalDistributeCenter, AlignHorizontalJustifyStart, AlignHorizontalJustifyEnd, AlignVerticalJustifyStart, AlignVerticalJustifyEnd, Radius, Upload, Highlighter } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Separator } from '@/components/ui/separator';
 import { Slider } from '@/components/ui/slider';
 import { Label } from '@/components/ui/label';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
+import { Switch } from '@/components/ui/switch';
+
 
 interface EditorToolbarProps {
   element: CanvasElement | null;
@@ -41,6 +44,63 @@ const fontOptions: {value: FontFamily, label: string}[] = [
     { value: 'Pacifico', label: 'Pacifico' },
     { value: 'Merriweather', label: 'Merriweather' },
 ];
+
+const TextShadowPopover = ({ element, updateElement }: { element: TextElement, updateElement: EditorToolbarProps['updateElement'] }) => {
+    const shadow = element.textShadow || { enabled: false, color: '#000000', blur: 3, offsetX: 2, offsetY: 2 };
+
+    const handleShadowChange = (prop: string, value: any) => {
+        updateElement(element.id, { textShadow: { ...shadow, [prop]: value } }, false);
+    };
+    
+    const handleShadowCommit = (prop: string, value: any) => {
+        updateElement(element.id, { textShadow: { ...shadow, [prop]: value } }, true);
+    };
+
+    return (
+        <Popover>
+            <PopoverTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-8 w-8" title="Text Shadow"><Highlighter /></Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-80">
+                <div className="grid gap-4">
+                    <div className="space-y-2">
+                        <h4 className="font-medium leading-none">Text Shadow</h4>
+                        <p className="text-sm text-muted-foreground">
+                            Add a shadow to your text for emphasis.
+                        </p>
+                    </div>
+                    <div className="grid gap-2">
+                        <div className="flex items-center justify-between">
+                            <Label htmlFor="shadow-enabled">Enable</Label>
+                            <Switch id="shadow-enabled" checked={shadow.enabled} onCheckedChange={(checked) => handleShadowCommit('enabled', checked)} />
+                        </div>
+                        {shadow.enabled && (
+                            <>
+                                <div className="grid grid-cols-3 items-center gap-4">
+                                    <Label htmlFor="shadow-color">Color</Label>
+                                    <Input id="shadow-color" type="color" value={shadow.color} onChange={(e) => handleShadowCommit('color', e.target.value)} className="col-span-2 h-8" />
+                                </div>
+                                <div className="grid grid-cols-3 items-center gap-4">
+                                    <Label htmlFor="shadow-blur">Blur</Label>
+                                    <Slider id="shadow-blur" min={0} max={20} step={1} value={[shadow.blur]} onValueChange={(v) => handleShadowChange('blur', v[0])} onValueCommit={(v) => handleShadowCommit('blur', v[0])} className="col-span-2" />
+                                </div>
+                                <div className="grid grid-cols-3 items-center gap-4">
+                                    <Label htmlFor="shadow-offset-x">Offset X</Label>
+                                    <Slider id="shadow-offset-x" min={-10} max={10} step={1} value={[shadow.offsetX]} onValueChange={(v) => handleShadowChange('offsetX', v[0])} onValueCommit={(v) => handleShadowCommit('offsetX', v[0])} className="col-span-2" />
+                                </div>
+                                <div className="grid grid-cols-3 items-center gap-4">
+                                    <Label htmlFor="shadow-offset-y">Offset Y</Label>
+                                    <Slider id="shadow-offset-y" min={-10} max={10} step={1} value={[shadow.offsetY]} onValueChange={(v) => handleShadowChange('offsetY', v[0])} onValueCommit={(v) => handleShadowCommit('offsetY', v[0])} className="col-span-2" />
+                                </div>
+                            </>
+                        )}
+                    </div>
+                </div>
+            </PopoverContent>
+        </Popover>
+    );
+};
+
 
 export function EditorToolbar({ 
     element, 
@@ -116,6 +176,7 @@ export function EditorToolbar({
                     <ToggleGroupItem value="center" aria-label="Align center" className="h-8 w-8 p-0"><AlignCenter className="h-4 w-4"/></ToggleGroupItem>
                     <ToggleGroupItem value="right" aria-label="Align right" className="h-8 w-8 p-0"><AlignRight className="h-4 w-4"/></ToggleGroupItem>
                 </ToggleGroup>
+                <TextShadowPopover element={textElement} updateElement={updateElement} />
                 <Separator orientation="vertical" className="h-6" />
             </>
         )}

@@ -329,6 +329,13 @@ export default function Home() {
                 width: 150,
                 height: 40,
                 textAlign: 'left',
+                textShadow: {
+                    enabled: false,
+                    color: '#000000',
+                    blur: 3,
+                    offsetX: 2,
+                    offsetY: 2,
+                },
             };
             break;
         case 'rect':
@@ -720,6 +727,7 @@ export default function Home() {
             
             <main 
                 className="flex-1 relative bg-muted overflow-auto p-4"
+                onClick={() => {setSelectedElementId(null); setEditingElementId(null);}}
                 onWheel={currentView === 'editor' ? handleWheelZoom : undefined}
             >
               {currentView === 'editor' ? (

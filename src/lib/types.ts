@@ -32,6 +32,13 @@ export interface TextElement extends BaseElement {
   fontFamily: FontFamily;
   color: string;
   textAlign: TextAlign;
+  textShadow?: {
+    enabled: boolean;
+    color: string;
+    blur: number;
+    offsetX: number;
+    offsetY: number;
+  }
 }
 
 export interface RectElement extends BaseElement {

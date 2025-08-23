@@ -57,8 +57,12 @@ function renderElementContent(el: CanvasElement) {
 
   switch (el.type) {
     case 'text':
+      const textEl = el as TextElement;
+      const textShadow = textEl.textShadow?.enabled
+        ? `${textEl.textShadow.offsetX}px ${textEl.textShadow.offsetY}px ${textEl.textShadow.blur}px ${textEl.textShadow.color}`
+        : 'none';
       return (
-        <div style={{ ...commonStyle, border: 'none', backgroundColor: 'transparent', color: el.color, fontSize: `${el.fontSize}px`, fontFamily: el.fontFamily, lineHeight: 1.2, whiteSpace: 'pre-wrap', wordBreak: 'break-word', textAlign: el.textAlign }}>
+        <div style={{ ...commonStyle, border: 'none', backgroundColor: 'transparent', color: el.color, fontSize: `${el.fontSize}px`, fontFamily: el.fontFamily, lineHeight: 1.2, whiteSpace: 'pre-wrap', wordBreak: 'break-word', textAlign: el.textAlign, textShadow }}>
           {el.text}
         </div>
       );
@@ -165,8 +169,8 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
 
 
   const handleMouseDown = (e: React.MouseEvent, el?: CanvasElement) => {
+    e.stopPropagation();
     if (el) {
-      e.stopPropagation();
       if (el.id === editingElementId) return;
       setSelectedElementId(el.id);
       const mousePos = getMousePos(e);
@@ -176,11 +180,6 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
         startY: mousePos.y,
         initialElement: el,
       });
-    } else {
-        setSelectedElementId(null);
-        if (editingElementId) {
-            setEditingElementId(null);
-        }
     }
   };
 
@@ -328,7 +327,6 @@ export const Canvas = forwardRef<HTMLDivElement, CanvasProps>(({
       <div 
         ref={a4SheetRef} 
         className="w-full h-full relative"
-        onMouseDown={(e) => handleMouseDown(e)}
         style={{ cursor: canvasCursor }}
       >
         <svg style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
